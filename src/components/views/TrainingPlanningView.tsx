@@ -4,6 +4,13 @@ import { ensurePrintHardening, hidePrintOverlays } from '../../lib/printHardenin
 import { useSyncedState } from '../../hooks/useSyncedState';
 import { ExternalPerson, Player, TrainingSession, TrainingDocumentGlobal, TrainingDocumentContent } from '../../types';
 import { isPlayer } from '../../utils/playerSorting';
+import {
+  getLastRegularSession,
+  getTrainingWeekday,
+  hasConcreteTrainingContent,
+  isBlockedTrainingWeekday,
+  toIsoDate
+} from '../../utils/trainingRules';
 import { useLiteCollectionSync } from '../../hooks/useLiteCollectionSync';
 import { useCollectionSync } from '../../hooks/useCollectionSync';
 import { 
@@ -580,8 +587,12 @@ export const matchPlayerToMaster = (
   if (rawName.includes('brombacher') || rawName.includes('franziskar') || rawName.includes('franziska')) {
     return masterPlayers.find(p => p.id === 'brombacher_franziskar' || (p.lastName && p.lastName.toLowerCase() === 'brombacher')) || null;
   }
-  if (rawName.includes('dieselhorst') || rawName.includes('björn') || rawName.includes('bjoern')) {
-    return masterPlayers.find(p => p.id === 'dieselhorst_bjoern' || (p.lastName && p.lastName.toLowerCase() === 'dieselhorst')) || null;
+  // Schreibvarianten Diestelhorst / Dieselhorst führen zum selben Kaderspieler.
+  if (rawName.includes('dieselhorst') || rawName.includes('diestelhorst') || rawName.includes('björn') || rawName.includes('bjoern')) {
+    return masterPlayers.find(p =>
+      p.id === 'dieselhorst_bjoern' ||
+      (p.lastName && ['dieselhorst', 'diestelhorst'].includes(p.lastName.toLowerCase().trim()))
+    ) || null;
   }
   if (rawName.includes('zimmermann') || (rawName.includes('levin') && !rawName.includes('kevin'))) {
     return masterPlayers.find(p => p.id === 'zimmermann_levin' || (p.lastName && p.lastName.toLowerCase() === 'zimmermann')) || null;
@@ -614,8 +625,10 @@ export const matchPlayerToMaster = (
   }
   // Tim Schäfer ist nicht mehr im aktiven Kader: keine Zuordnung auf die alten
   // Vorlagen-IDs mehr. Historische Einträge behalten ihren ursprünglichen Namen.
-  if (rawName.includes('schäfer') || rawName.includes('schaefer')) {
-    return null;
+  if (rawName.includes('schäfer') || rawName.includes('schaefer') || rawName.includes('schafer')) {
+    if (rawName.includes('tim') || ['schaefer_tim', 'schafer-tim', '1774353199979'].includes(rawName)) {
+      return null;
+    }
   }
   if (rawName.includes('bischoff')) {
     return masterPlayers.find(p => p.id === 'bischoff_bastian' || (p.lastName && p.lastName.toLowerCase() === 'bischoff')) || null;
@@ -670,6 +683,18 @@ export const matchPlayerToMaster = (
   return null;
 };
 
+/** Nicht mehr im Trainingskader: wird aus Trainingslisten ausgeblendet. */
+const isExcludedTrainingPerson = (person: any): boolean => {
+  const id = String(person?.id || person?.playerId || '').trim().toLowerCase();
+  if (['schaefer_tim', 'schafer-tim', '1774353199979'].includes(id)) return true;
+  const name = String(person?.name || '').trim().toLowerCase();
+  const first = String(person?.firstName || '').trim().toLowerCase();
+  const last = String(person?.lastName || '').trim().toLowerCase();
+  const isTim = first === 'tim' || name.includes('tim');
+  const schaefer = ['schäfer', 'schaefer', 'schafer'].some(v => name.includes(v) || last.includes(v));
+  return isTim && schaefer;
+};
+
 export const deduplicateSessionPlayers = (
   rawPlayers: any[],
   masterPlayers: Player[]
@@ -681,7 +706,9 @@ export const deduplicateSessionPlayers = (
 
   for (const item of rawPlayers) {
     if (!item || !item.name) continue;
+    if (isExcludedTrainingPerson(item)) continue;
     const matched = matchPlayerToMaster(item, masterPlayers);
+    if (matched && isExcludedTrainingPerson(matched)) continue;
     const key = matched ? `m_${matched.id}` : `c_${item.name.trim().toLowerCase()}`;
 
     if (seenKeys.has(key)) {
@@ -796,8 +823,9 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const [manualPlayerCategory, setManualPlayerCategory] = useState<'player' | 'coach' | 'staff' | 'medical'>('player');
   const [notification, setNotification] = useState<string | null>(null);
   const [showCleanupConfirm, setShowCleanupConfirm] = useState(false);
+  const CLEANUP_FLAG = 'fca_trainingplan_cleanup_so_mi_all_v1';
   const [cleanupCompleted, setCleanupCompleted] = useState(() => {
-    try { return localStorage.getItem('fca_trainingplan_cleanup_so_mo_mi_2026_v1') === 'done'; } catch { return false; }
+    try { return localStorage.getItem('fca_trainingplan_cleanup_so_mi_all_v1') === 'done'; } catch { return false; }
   });
   const [librarySearch, setLibrarySearch] = useState('');
   const [replacingDocId, setReplacingDocId] = useState<string | null>(null);
@@ -1122,7 +1150,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   };
   const addWeekDay = () => {
     setWeekDays((prev) => {
-      const dayNames = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+      // Mittwoch und Sonntag sind gesperrt und können nicht hinzugefügt werden.
+      const dayNames = ['Montag', 'Dienstag', 'Donnerstag', 'Freitag', 'Samstag'];
       const used = prev.map((t) => t.weekday);
       const next = dayNames.find((d) => !used.includes(d));
       return [...prev, { weekday: next || `Training ${prev.length + 1}`, stufe: 2, dauer: '60 Min', schwerpunkt: 'Neues Training', inhalt: '', uhrzeit: '18:00' }];
@@ -1158,14 +1187,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   };
   // True, wenn die Einheit KEINEN eigenen Trainingsinhalt hat (nur Platzhalter wie
   // 'Aktivierung'/'Hauptteil'/… oder komplett leer). Nur solche werden nachbefüllt.
-  const PLATZHALTER_INHALTE = ['Aktivierung', 'Hauptteil', 'SP Hauptteil 2', 'Schluss', '—'];
-  const needsContentFill = (s: TrainingSession): boolean => {
-    const c = (s as any).content || {};
-    const texts = [c.warmup, c.main1, c.main2, c.closing].filter((t: any) => typeof t === 'string');
-    const hasOwn = texts.some((t: string) => t.trim().length > 1 && !PLATZHALTER_INHALTE.includes(t.trim()));
-    const hasImages = [c.warmupImages, c.main1Images, c.main2Images, c.closingImages].some((a: any) => Array.isArray(a) && a.length > 0);
-    return !hasOwn && !hasImages;
-  };
+  const needsContentFill = (s: TrainingSession): boolean => !hasConcreteTrainingContent(s);
 
   // Einheit für ein konkretes Datum anlegen/aktualisieren.
   // WICHTIG: Jede Einheit bekommt eine EIGENE ID (gen_<Datum>) und bestehende Einheiten
@@ -1173,10 +1195,17 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   // Früher wurde hier immer die aktuelle Session-ID weiterverwendet → alle Tage
   // überschrieben sich gegenseitig, Einheiten + Inhalte der Kollegen gingen verloren.
   const upsertForDate = async (iso: string, tag: TagesPlan, allowDeleted = false): Promise<TrainingSession | null> => {
-    const normalizedIso = String(iso || '').slice(0, 10);
+    const normalizedIso = toIsoDate(iso);
+    if (!normalizedIso) return null;
     // Automatische Routinen dürfen bewusst gelöschte Termine NICHT wieder anlegen.
     if (!allowDeleted && isDeletedDate(normalizedIso)) return null;
-    const existing = sessions.find((s: any) => s.date === normalizedIso);
+    const existing = sessions.find((s: any) => toIsoDate(s.date) === normalizedIso);
+    // Sonntag/Mittwoch: keine neuen Einheiten. Eine bestehende Mittwochseinheit
+    // MIT konkreten Inhalten bleibt erhalten und darf weiter gepflegt werden.
+    // Alle anderen Mittwochseinheiten und sämtliche Sonntage bleiben unangetastet.
+    if (isBlockedTrainingWeekday(normalizedIso)) {
+      if (!existing || getTrainingWeekday(normalizedIso) === 0 || needsContentFill(existing)) return null;
+    }
     const stufe = BELASTUNGS_STUFEN[tag.stufe];
     const base = existing
       ? { ...existing }
@@ -1195,7 +1224,9 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           status: 'Geplant',
           opponent: '',
           location: '',
-          players: localSession?.players || null,
+          // Exakt die Teilnehmer der letzten regulären Einheit (gefiltert gegen
+          // den aktiven Kader) – nicht die gerade offene Session.
+          players: getParticipantsForNewSession(normalizedIso),
           content: contentFromTag(tag) as TrainingSession['content'],
           importantInfo: '',
           importantInfoImages: [],
@@ -1241,7 +1272,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     const dateStr = dateBase.toISOString().split('T')[0];
     const saved = await upsertForDate(dateStr, tag, true);
     if (saved) {
-      unmarkDatesDeleted([dateStr]);
+      if (!isBlockedTrainingWeekday(dateStr)) unmarkDatesDeleted([dateStr]);
       setLocalSession(saved);
       onSelectSession(saved.id);
       const stufe = BELASTUNGS_STUFEN[tag.stufe];
@@ -1405,11 +1436,15 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }
   };
   const restoreThreeUnits = async (): Promise<void> => {
-    const targets: Array<{ iso: string; weekday: string; src: { warmup: string; main1: string; main2: string; closing: string } | null }> = [
+    const allTargets: Array<{ iso: string; weekday: string; src: { warmup: string; main1: string; main2: string; closing: string } | null }> = [
       { iso: '2026-09-02', weekday: 'Mittwoch', src: BACKUP_QUELLE_1009 },
       { iso: '2026-09-09', weekday: 'Mittwoch', src: BACKUP_QUELLE_1009 },
       { iso: '2026-09-10', weekday: 'Donnerstag', src: BACKUP_QUELLE_1009 }
     ];
+    // Mittwoch/Sonntag werden nicht automatisch neu angelegt – auch nicht über
+    // die historische Wiederherstellung. Bestehende Mittwochseinheiten mit
+    // Inhalt bleiben davon unberührt.
+    const targets = allTargets.filter(t => !isBlockedTrainingWeekday(t.iso));
     const results: string[] = [];
     for (const t of targets) {
       if (isDeletedDate(t.iso)) {
@@ -1432,14 +1467,11 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       const targetDate = new Date(wkBase);
       targetDate.setDate(wkBase.getDate() + dayIndex);
       const targetIso = targetDate.toISOString().split('T')[0];
-      const match = sessions.find((s: any) => s.date === targetIso);
+      // Sonntag/Mittwoch werden grundsätzlich nicht (neu) angelegt.
+      if (isBlockedTrainingWeekday(targetIso)) return;
       // Bewusster Eingriff des Trainers: gelöschte Termine hier wieder aktivieren.
       unmarkDatesDeleted([targetIso]);
-      if (match) {
-        upsertForDate(targetIso, tag, true).catch((e: any) => setHealStatus(`Fehler beim Anlegen ${targetIso}: ${e?.message || e}`));
-      } else {
-        upsertForDate(targetIso, tag, true).catch((e: any) => setHealStatus(`Fehler beim Anlegen ${targetIso}: ${e?.message || e}`));
-      }
+      upsertForDate(targetIso, tag, true).catch((e: any) => setHealStatus(`Fehler beim Anlegen ${targetIso}: ${e?.message || e}`));
       synced++;
     });
     setNotification(`${synced} Einheiten der Woche synchronisiert (bestehende angepasst, fehlende neu angelegt).`);
@@ -1608,7 +1640,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     const iso = dateStr.toISOString().split('T')[0];
     const saved = await upsertForDate(iso, tag, true);
     if (saved) {
-      unmarkDatesDeleted([iso]);
+      if (!isBlockedTrainingWeekday(iso)) unmarkDatesDeleted([iso]);
       setLocalSession(saved);
       onSelectSession(saved.id);
       const stufe = BELASTUNGS_STUFEN[tag.stufe];
@@ -1632,7 +1664,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
         const dateStr = new Date(wkBase);
         dateStr.setDate(wkBase.getDate() + dayIndex);
         const iso = dateStr.toISOString().split('T')[0];
-        const existing = sessions.find((s: any) => s.date === iso);
+        if (isBlockedTrainingWeekday(iso)) return;
+        const existing = sessions.find((s: any) => toIsoDate(s.date) === iso);
         unmarkDatesDeleted([iso]);
         if (existing) {
           saveSession(existing);
@@ -1753,6 +1786,11 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   };
 
   const handleGenerateTrainingPlan = async () => {
+    if (isBlockedTrainingWeekday(new Date())) {
+      setNotification('Sonntag und Mittwoch sind für Trainings gesperrt – es wurde kein Plan erstellt.');
+      setTimeout(() => setNotification(null), 4000);
+      return;
+    }
     setKiLoading(true);
     try {
       const today = new Date();
@@ -1782,11 +1820,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           trainer: plan.metadaten?.trainer || kiInputs.trainer,
           intensity: plan.metadaten?.intensitaet || kiInputs.intensitaet,
           status: 'Geplant',
-          players: players.filter(p => isPlayer(p)).map(p => ({
-            name: `${p.lastName}, ${p.firstName}`,
-            position: p.position,
-            status: '1' as const
-          })),
+          players: getParticipantsForNewSession(toIsoDate(today)),
           content: {
             warmup: plan.erwarmung?.inhalt || 'Standard-Aktivierung',
             warmupDuration: plan.erwarmung?.zeit || '15 Min',
@@ -2230,7 +2264,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       const d = new Date(wkBase);
       d.setDate(wkBase.getDate() + template.tage.indexOf(tag));
       const iso = d.toISOString().split('T')[0];
-      if (!sessions.some((s: any) => s.date === iso)) {
+      if (isBlockedTrainingWeekday(iso)) continue;
+      if (!sessions.some((s: any) => toIsoDate(s.date) === iso)) {
         try {
           await upsertForDate(iso, tag);
           created++;
@@ -2264,9 +2299,11 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     let errors = 0;
     for (const s of sessions) {
       if (!needsContentFill(s)) continue;
-      const iso = (s as any).date;
+      const iso = toIsoDate((s as any).date);
       if (!iso) continue;
-      const d = new Date((iso || '') + 'T12:00:00');
+      // Keine Befüllung an Sonntag/Mittwoch – dort entstehen keine Einheiten.
+      if (isBlockedTrainingWeekday(iso)) continue;
+      const d = new Date(iso + 'T12:00:00');
       if (isNaN(d.getTime())) continue;
       const template = currentWeekPlans[templateIndexForWeek(weekIdxForDate(d))] || currentWeekPlans[0];
       const dayIndex = (d.getDay() + 6) % 7; // Montag = 0
@@ -2542,94 +2579,57 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     return isNaN(d.getTime()) ? new Date(0) : d;
   };
 
-  const getPlayersFromLastSession = (beforeDate?: string | Date) => {
-    let basePlayers: any[] = [];
-    
-    // Sort all sessions chronologically descending (newest first)
-    const sortedSessions = [...sessions].sort((a, b) => {
-      const timeA = parseSessionDate(a.date).getTime();
-      const timeB = parseSessionDate(b.date).getTime();
-      return timeB - timeA;
-    });
+  const activeRosterOnly = (entries: any[]) =>
+    deduplicateSessionPlayers(entries || [], players).filter(entry => !!matchPlayerToMaster(entry, players));
 
-    let targetPriorSession: TrainingSession | undefined;
-
-    if (beforeDate) {
-      const targetTime = typeof beforeDate === 'string' ? parseSessionDate(beforeDate).getTime() : beforeDate.getTime();
-      // Find the latest session that occurred strictly before or on this target date
-      targetPriorSession = sortedSessions.find(s => {
-        const sTime = parseSessionDate(s.date).getTime();
-        return sTime < targetTime && s.players && s.players.length > 0;
-      });
-    }
-
-    // Fallback: If no prior session found before target date, find the most recent session with players
-    if (!targetPriorSession) {
-      targetPriorSession = sortedSessions.find(s => s.players && s.players.length > 0);
-    }
-
-    const activeRosterOnly = (entries: any[]) =>
-      deduplicateSessionPlayers(entries, players).filter(entry => !!matchPlayerToMaster(entry, players));
-
-    if (targetPriorSession && targetPriorSession.players && targetPriorSession.players.length > 0) {
-      basePlayers = activeRosterOnly(targetPriorSession.players);
-    } else if (lastSavedSquad && lastSavedSquad.length > 0) {
-      basePlayers = activeRosterOnly(lastSavedSquad);
-    } else {
-      // Keine Vorlage vorhanden: bewusst keine Kaderspieler vorauswählen.
-      basePlayers = [];
-    }
-
-    // Früher wurden hier alle Vereinsspieler nachgezogen (inkl. neuer Kader-
-    // spieler). Das ist entfernt: neue Spieler sind wählbar, aber nicht vorausgewählt.
-    return basePlayers;
+  /**
+   * Exakt die Teilnehmer der letzten REGULÄREN Trainingseinheit – kein Spieltag,
+   * kein freier Tag, kein bewusst gelöschter Termin, kein Sonntag/Mittwoch.
+   * Gefiltert gegen den aktiven Kader: neue Kaderspieler sind wählbar, aber
+   * nicht vorausgewählt.
+   */
+  const getParticipantsForNewSession = (beforeDate?: string | Date): any[] => {
+    const lastSession = getLastRegularSession(
+      sessions.filter(s => !isDeletedDate(s.date)),
+      beforeDate
+    );
+    if (!lastSession) return [];
+    return activeRosterOnly(lastSession.players);
   };
 
-  // Teilnehmer der zuletzt erstellten Einheit übernehmen, gefiltert gegen den
-  // aktuellen aktiven Kader. Neue Kaderspieler bleiben bewusst unausgewählt.
-  const getParticipantsForNewSession = (): any[] => {
-    const creationTime = (s: any) => {
-      const c = Number(s?.createdAt);
-      if (Number.isFinite(c) && c > 0) return c;
-      const n = Number(s?.id);
-      if (Number.isFinite(n) && n > 0) return n;
-      const d = parseSessionDate(s?.date).getTime();
-      return Number.isFinite(d) ? d : 0;
-    };
-    const lastSession = [...sessions].sort((a, b) => creationTime(b) - creationTime(a))[0];
-    if (!lastSession || !Array.isArray(lastSession.players) || lastSession.players.length === 0) return [];
-    return deduplicateSessionPlayers(lastSession.players, players)
-      .filter(entry => !!matchPlayerToMaster(entry, players));
-  };
+  const getPlayersFromLastSession = (beforeDate?: string | Date): any[] =>
+    getParticipantsForNewSession(beforeDate);
 
-  // Temporärer Einmal-Cleanup: NUR Trainings an So/Mo/Mi im Zeitraum 04.10.–31.12.2026.
-  // Spiele und andere Wochentage werden nicht angefasst. Das Flag wird erst nach
-  // Erfolg gesetzt, damit ein Fehlschlag erneut versucht werden kann.
+  // Einmaliger, vom Nutzer ausgelöster Cleanup: ALLE Sonntagseinheiten und alle
+  // Mittwochseinheiten ohne konkrete Inhalte – rückwirkend und zukünftig.
+  // Montag bleibt unberührt; Mittwochseinheiten mit Übungen/Skizzen/Abläufen
+  // bleiben erhalten. Das Flag wird erst nach Erfolg gesetzt, bei Fehlern kann
+  // der Button erneut geklickt werden.
   const runTrainingCleanup = async () => {
-    const FLAG = 'fca_trainingplan_cleanup_so_mo_mi_2026_v1';
-    const toIsoDate = (value: any) => {
-      const raw = String(value || '');
-      const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-      const d = parseSessionDate(raw);
-      if (isNaN(d.getTime())) return '';
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    };
     const targets = sessions.filter(s => {
       const iso = toIsoDate(s.date);
-      if (!iso || iso < '2026-10-04' || iso > '2026-12-31') return false;
-      const weekday = new Date(`${iso}T12:00:00`).getDay();
-      return weekday === 0 || weekday === 1 || weekday === 3;
+      if (!iso || !isBlockedTrainingWeekday(iso)) return false;
+      if (getTrainingWeekday(iso) === 3 && hasConcreteTrainingContent(s)) return false;
+      return true;
     });
+    const keptWednesdays = sessions.filter(s =>
+      getTrainingWeekday(s.date) === 3 && hasConcreteTrainingContent(s));
+    const keptDates = new Set(keptWednesdays.map(s => toIsoDate(s.date)));
+    const deletable = targets.filter(s => !isDeletedDate(s.date));
     try {
-      for (const s of targets) {
+      for (const s of deletable) {
         await deleteSession(s.id);
       }
-      markDatesDeleted(targets.map(s => toIsoDate(s.date)));
-      try { localStorage.setItem(FLAG, 'done'); } catch { /* ignore */ }
+      // Erhaltene Mittwochseinheiten auch von der Löschsperre ausnehmen, damit
+      // sie weiterhin als Trainingsvorlage dienen können.
+      markDatesDeleted(targets.map(s => toIsoDate(s.date)).filter(iso => !keptDates.has(iso)));
+      try { localStorage.setItem(CLEANUP_FLAG, 'done'); } catch { /* ignore */ }
       setCleanupCompleted(true);
       setShowCleanupConfirm(false);
-      setNotification(`${targets.length} Training(s) an So/Mo/Mi (04.10.–31.12.2026) gelöscht und dauerhaft gesperrt.`);
+      setNotification(
+        `${deletable.length} Einheit(en) an Sonntag/Mittwoch gelöscht und dauerhaft gesperrt. ` +
+        `${keptWednesdays.length} Mittwochseinheit(en) mit konkreten Inhalten blieben erhalten.`
+      );
     } catch (e) {
       setShowCleanupConfirm(false);
       setNotification(`Cleanup fehlgeschlagen: ${(e as any)?.message || e}. Bitte erneut versuchen.`);
@@ -2641,43 +2641,18 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     if (!localSession) return;
     pushUndoState();
 
-    const currentSessionDate = parseSessionDate(localSession.date);
-    const sorted = [...sessions]
-      .filter(s => s.id !== localSession.id && s.players && s.players.length > 0)
-      .sort((a, b) => {
-        const timeA = parseSessionDate(a.date).getTime();
-        const timeB = parseSessionDate(b.date).getTime();
-        return timeB - timeA;
-      });
-
-    // Find the immediately preceding session
-    let prevSession = sorted.find(s => parseSessionDate(s.date).getTime() < currentSessionDate.getTime());
-    if (!prevSession && sorted.length > 0) {
-      prevSession = sorted[0];
-    }
-
-    if (prevSession && prevSession.players && prevSession.players.length > 0) {
-      const inherited = deduplicateSessionPlayers(prevSession.players, players)
-        .filter(entry => !!matchPlayerToMaster(entry, players));
-      const updated: TrainingSession = {
-        ...localSession,
-        players: inherited
-      };
-      setLocalSession(updated);
-      saveSession(updated);
-      setNotification(`Spielerliste & Anwesenheit aus Training vom ${prevSession.date} übernommen.`);
-      setTimeout(() => setNotification(null), 3000);
-    } else {
-      const base = getParticipantsForNewSession();
-      const updated: TrainingSession = {
-        ...localSession,
-        players: base
-      };
-      setLocalSession(updated);
-      saveSession(updated);
-      setNotification("Teilnehmer der letzten Einheit übernommen (nur aktiver Kader).");
-      setTimeout(() => setNotification(null), 2500);
-    }
+    const lastRegular = getLastRegularSession(
+      sessions.filter(s => s.id !== localSession.id && !isDeletedDate(s.date)),
+      localSession.date
+    );
+    const inherited = lastRegular ? activeRosterOnly(lastRegular.players) : [];
+    const updated: TrainingSession = { ...localSession, players: inherited };
+    setLocalSession(updated);
+    saveSession(updated);
+    setNotification(lastRegular
+      ? `Spieler der letzten regulären Einheit vom ${toIsoDate(lastRegular.date)} übernommen (nur aktiver Kader).`
+      : 'Keine reguläre Einheit als Vorlage gefunden – keine Spieler vorausgewählt.');
+    setTimeout(() => setNotification(null), 3000);
   };
 
   const syncSquadToSubsequentSessions = async (sourceSession?: TrainingSession) => {
@@ -2706,6 +2681,11 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const handleAddSession = async () => {
     try {
       const today = new Date();
+      if (isBlockedTrainingWeekday(today)) {
+        setNotification('Sonntag und Mittwoch sind für Trainings gesperrt – es wurde keine Einheit erstellt.');
+        setTimeout(() => setNotification(null), 4000);
+        return;
+      }
       const inheritedPlayers = getParticipantsForNewSession();
       
       const newSession: TrainingSession = {
@@ -2771,6 +2751,10 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     const newSessions: TrainingSession[] = [];
     while (current <= endDate && guard < 1200) { guard++;
       const dateStr = current.toISOString().split('T')[0];
+      if (isBlockedTrainingWeekday(dateStr)) {
+        current.setDate(current.getDate() + 1);
+        continue;
+      }
       const weekday = current.toLocaleDateString('de-DE', { weekday: 'long' });
       
       const session: TrainingSession = {
@@ -4234,12 +4218,12 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                 <button
                   onClick={() => setShowCleanupConfirm(true)}
                   className="px-2 py-0.5 rounded text-[7px] font-black uppercase border bg-red-700 text-white border-red-500 hover:bg-red-600 cursor-pointer"
-                  title="Temporär: nur Trainings an Sonntag/Montag/Mittwoch zwischen 04.10. und 31.12.2026 einmalig löschen. Spiele und andere Wochentage bleiben unberührt."
+                  title="Einmalig: alle Sonntagseinheiten und alle Mittwochseinheiten ohne konkrete Inhalte löschen (Vergangenheit und Zukunft). Montag und Mittwochseinheiten mit Übungen/Skizzen/Abläufen bleiben erhalten."
                 >
-                  Temporär: Cleanup So/Mo/Mi 2026
+                  Temporär: Cleanup So/Mi (alle Zeiträume)
                 </button>
               ) : (
-                <span className="text-[7px] font-black uppercase text-emerald-300">Cleanup So/Mo/Mi 2026 erledigt</span>
+                <span className="text-[7px] font-black uppercase text-emerald-300">Cleanup So/Mi erledigt</span>
               )}
               {showCleanupConfirm && (
                 <span className="inline-flex items-center gap-1">

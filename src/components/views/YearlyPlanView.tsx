@@ -91,6 +91,8 @@ export const YearlyPlanView: React.FC<YearlyPlanViewProps> = ({
   });
 
   const toggleTrainingDay = (day: number) => {
+    // Sonntag (0) und Mittwoch (3) sind dauerhaft für Trainings gesperrt.
+    if (day === 0 || day === 3) return;
     setGenOptions(prev => {
       const active = prev.trainingDays.includes(day);
       const updated = active 
@@ -2099,11 +2101,9 @@ export const YearlyPlanView: React.FC<YearlyPlanViewProps> = ({
                   {[
                     { label: 'Montag', value: 1 },
                     { label: 'Dienstag', value: 2 },
-                    { label: 'Mittwoch', value: 3 },
                     { label: 'Donnerstag', value: 4 },
                     { label: 'Freitag', value: 5 },
                     { label: 'Samstag', value: 6 },
-                    { label: 'Sonntag', value: 0 },
                   ].map(day => {
                     const isChecked = genOptions.trainingDays.includes(day.value);
                     return (
@@ -2126,7 +2126,7 @@ export const YearlyPlanView: React.FC<YearlyPlanViewProps> = ({
                     );
                   })}
                 </div>
-                <p className="text-[8px] font-medium text-[#888888] italic">Nicht ausgewählte Wochentage werden im Jahresplan automatisch als freie Tage ("Spielfrei") markiert.</p>
+                <p className="text-[8px] font-medium text-[#888888] italic">Mittwoch und Sonntag sind dauerhaft für Trainings gesperrt. Nicht ausgewählte Wochentage werden im Jahresplan automatisch als freie Tage ("Spielfrei") markiert.</p>
               </div>
 
               {/* Feiertage */}

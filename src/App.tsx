@@ -66,6 +66,7 @@ import { ScoutingFormationView } from './components/ScoutingFormationView';
 import { MatchPlanningView, YearlyPlanView, BudgetFinanceView, CardStatisticsSheet, RunsSWView, PhysioPlanView, IndividualSteuerungView, TrainingAttendanceView, SummerPreparationView, WinterPreparationView, TeamListView, DeveloperTasksView, TrainingPlanningView, MatchReportView, ScoutingView, MeetingsCalendarView, AccessControlView, PlayerPortalView, AcademyAnalysisView, ChampionsCupProView, DashboardView, VideoAnalysisView, Profi3DTacticBoardView, TrackerAcademyReportView, LicenseAdminView, MatchAnalysisProView, StandardsRegistryView, NaomiChat, AIQualityFilterView, AnalyticsChartsView, PlayerReportProView, TrainerChatView, AuditLogView } from './components/lazyViews';
 import { AUTHORIZED_STAFF_LIST } from './components/views/AccessControlView';
 import { getPositionOrder, sortPlayers, isPlayer } from './utils/playerSorting';
+import { getLastRegularSession, isBlockedTrainingWeekday, toIsoDate } from './utils/trainingRules';
 import PersonnelView from './components/views/PersonnelView';
 import { UniformView } from './components/UniformView';
 import { FocusTimer } from './components/FocusTimer';
@@ -470,12 +471,19 @@ const App: React.FC = () => {
   // gewinnt der Eintrag mit Rückennummer – der Eintrag ohne Rückennummer entfällt.
   // Der Name als Fallback fängt auch Datensätze mit unterschiedlichen ids ab.
   const players = useMemo(() => {
-    const identityOf = (p: any) => String(p?.playerId || p?.id || '').trim().toLowerCase();
+    // Schreibvarianten (Diestelhorst/Dieselhorst, Schäfer/Schaefer/Schafer)
+    // auf einen gemeinsamen Schlüssel bringen, damit Dubletten erkannt werden.
+    const normalizeKey = (value: any) => String(value || '')
+      .trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/diestelhorst/g, 'dieselhorst')
+      .replace(/schafer/g, 'schaefer');
+    const identityOf = (p: any) => normalizeKey(p?.playerId || p?.id);
     const nameOf = (p: any) => {
-      const first = String(p?.firstName || '').trim().toLowerCase();
-      const last = String(p?.lastName || '').trim().toLowerCase();
+      const first = normalizeKey(p?.firstName);
+      const last = normalizeKey(p?.lastName);
       if (first || last) return `${last}|${first}`;
-      const raw = String(p?.name || '').trim().toLowerCase();
+      const raw = normalizeKey(p?.name);
       if (raw.includes(',')) {
         const parts = raw.split(',').map((x: string) => x.trim());
         return `${parts[0]}|${parts[1] || ''}`;
@@ -1101,11 +1109,13 @@ const App: React.FC = () => {
   const trainingPlayers = useMemo(() => sortedPlayers.filter((p: any) => {
     const id = String(p.id || '').toLowerCase();
     if (['schaefer_tim', 'schafer-tim', '1774353199979'].includes(id)) return false;
-    const first = String(p.firstName || '').trim().toLowerCase();
-    const last = String(p.lastName || '').trim().toLowerCase();
-    const legacyName = String(p.name || '').trim().toLowerCase();
-    if ((first === 'tim' && (last === 'schäfer' || last === 'schaefer')) ||
-        ['schäfer, tim', 'schaefer, tim', 'tim schäfer', 'tim schaefer'].includes(legacyName)) return false;
+    const normalize = (value: any) => String(value || '').trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/schafer/g, 'schaefer');
+    const first = normalize(p.firstName);
+    const last = normalize(p.lastName);
+    const legacyName = normalize(p.name);
+    if ((first === 'tim' && last === 'schaefer') ||
+        ['schaefer, tim', 'tim schaefer'].includes(legacyName)) return false;
     const status = String(p.status ?? 'Aktiv').trim().toLowerCase();
     return !['inaktiv', 'passiv', 'ehemalig', 'ausgeschieden', '0'].includes(status);
   }), [sortedPlayers]);
@@ -1778,7 +1788,43 @@ const App: React.FC = () => {
     }
   };
 
+  // Exakt die Teilnehmer der letzten regulären Einheit – auch für neue
+  // Einheiten aus Jahresplan und Add-Training-Dialog.
+  const getInheritedTrainingPlayers = (): any[] => {
+    const last = getLastRegularSession(trainingSessions);
+    if (!last || !Array.isArray(last.players)) return [];
+    const normalize = (value: any) => String(value || '').trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/diestelhorst/g, 'dieselhorst').replace(/schafer/g, 'schaefer');
+    const seen = new Set<string>();
+    const inherited: any[] = [];
+    for (const entry of last.players) {
+      const rawName = String(entry?.name || '').trim();
+      if (!rawName) continue;
+      const normalized = normalize(rawName);
+      if (normalized.includes('tim') && normalized.includes('schaefer')) continue;
+      if (seen.has(normalized)) continue;
+      seen.add(normalized);
+      const master = trainingPlayers.find((p: any) =>
+        normalize(`${p.lastName || ''}, ${p.firstName || ''}`) === normalized ||
+        normalize(p.name) === normalized ||
+        normalize(p.lastName) === normalized
+      );
+      inherited.push({
+        name: master ? `${master.lastName}, ${master.firstName}` : rawName,
+        position: master?.position || entry.position || 'EXTERN',
+        status: entry.status || '1',
+        category: master?.category || entry.category || 'player'
+      });
+    }
+    return inherited;
+  };
+
   const handleAddTrainingSession = async () => {
+    if (isBlockedTrainingWeekday(new Date())) {
+      setToast({ message: 'Sonntag und Mittwoch sind für Trainings gesperrt – es wurde keine Einheit erstellt.', id: Date.now() });
+      return;
+    }
     const newSession: TrainingSession = {
       id: `ts${Date.now()}`,
       date: new Date().toLocaleDateString('de-DE'),
@@ -1790,8 +1836,7 @@ const App: React.FC = () => {
       sessionFocus: '',
       trainer: 'Amin',
       intensity: 'Mittel',
-      players: sortPlayers(players)
-        .map(p => ({ name: p.lastName, position: p.position, status: 'Aktiv' })),
+      players: getInheritedTrainingPlayers(),
       content: { warmup: '', main1: '', main2: '', closing: '' },
       importantInfo: '',
       remarks: ''
@@ -1884,8 +1929,8 @@ const App: React.FC = () => {
 
       const dayOfWeek = current.getDay(); // 0 is Sunday, 1 is Monday...
       
-      // 3. Check if this is a selected training day
-      if (opts.trainingDays.includes(dayOfWeek)) {
+      // 3. Sonntag/Mittwoch sind dauerhaft gesperrt – auch bei Auswahl in den Optionen.
+      if (opts.trainingDays.includes(dayOfWeek) && !isBlockedTrainingWeekday(dateKey)) {
         // Check if session already exists for this date
         const exists = findSessionByDate(trainingSessions, dateStr);
         if (!exists) {
@@ -1900,9 +1945,7 @@ const App: React.FC = () => {
             sessionFocus: '',
             trainer: 'Amin',
             intensity: 'Mittel',
-            players: sortPlayers((isDemo && players.length === 0 ? INITIAL_PLAYERS : players) as any[])
-              .filter(p => (p.category || 'player') === 'player')
-              .map(p => ({ name: p.lastName, position: p.position, status: '1' })),
+            players: getInheritedTrainingPlayers(),
             content: { warmup: '', main1: '', main2: '', closing: '' },
             importantInfo: '',
             remarks: ''
@@ -4647,6 +4690,11 @@ onNavigateToTacticBoard={(_matchId: any, draft?: any) => {
             <form className="p-6 space-y-4" onSubmit={async (e) => {
               e.preventDefault();
               const formData = new FormData(e.currentTarget);
+              const dateIso = toIsoDate(formData.get('date'));
+              if (isBlockedTrainingWeekday(dateIso)) {
+                setToast({ message: 'Sonntag und Mittwoch sind für Trainings gesperrt – bitte einen anderen Wochentag wählen.', id: Date.now() });
+                return;
+              }
               const newSession: TrainingSession = {
                 id: Date.now().toString(),
                 date: formData.get('date') as string,
@@ -4658,7 +4706,7 @@ onNavigateToTacticBoard={(_matchId: any, draft?: any) => {
                 sessionFocus: formData.get('sessionFocus') as string,
                 trainer: formData.get('trainer') as string,
                 intensity: formData.get('intensity') as string,
-                players: players.map(p => ({ name: p.name, position: p.position, status: 'Aktiv' })),
+                players: getInheritedTrainingPlayers(),
                 content: { warmup: '', main1: '', main2: '', closing: '' },
                 importantInfo: '',
                 remarks: ''
