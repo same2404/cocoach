@@ -46,6 +46,36 @@ const parseUnitValue = (value: any): number => {
   return 0;
 };
 
+/**
+ * Mehrere Datensätze desselben Spielers/Tags können durch frühere Versionen
+ * entstanden sein. Keiner davon wird gelöscht: Für Anzeige und Summe werden
+ * sie hier Zusammenengefasst. Der Datensatz mit der kanonischen ID
+ * `<playerId>_<date>` hat Vorrang; fehlt dort ein Feld, bleibt der Wert aus dem
+ * älteren Datensatz sichtbar. Ein bewusst geleertes Feld ('' im kanonischen
+ * Datensatz) überschreibt den älteren Wert.
+ */
+const mergeIndividualRecords = (records: any[], canonicalId: string): any => {
+  const list = Array.isArray(records) ? [...records] : [];
+  const canonicalIndex = list.findIndex(r => String(r?.id) === canonicalId);
+  const canonical = canonicalIndex >= 0 ? list.splice(canonicalIndex, 1)[0] : null;
+
+  list.sort((a, b) => String(a?.id || '').localeCompare(String(b?.id || '')));
+  if (canonical) list.push(canonical);
+
+  const merged: Record<string, any> = {};
+  for (const record of list) {
+    if (!record || typeof record !== 'object') continue;
+    for (const [key, value] of Object.entries(record)) {
+      if (key === 'id' || !Object.prototype.hasOwnProperty.call(record, key)) continue;
+      if (record === canonical || merged[key] === undefined || merged[key] === null || merged[key] === '') {
+        merged[key] = value;
+      }
+    }
+  }
+  merged.id = canonical?.id || list[0]?.id || canonicalId;
+  return merged;
+};
+
 interface IndividualSteuerungViewProps {
   players: Player[];
   individualTrainingData: any[];
@@ -83,17 +113,40 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
 
   const sortedPlayers = sortPlayers(players).filter(p => p.category === 'player');
 
+  // Datensätze pro Spieler/Tag zusammenführen. Alte Doppeleinträge bleiben
+  // erhalten, werden aber für Anzeige und Summe zusammengefasst.
+  const individualRecordsByPlayerDate = React.useMemo(() => {
+    const groups = new Map<string, { playerId: string; date: string; records: any[] }>();
+    (individualTrainingData || []).forEach((entry: any) => {
+      const playerId = entry?.playerId;
+      if (!playerId) return;
+      const date = String(entry?.date || '');
+      const key = `${playerId}|${date}`;
+      const group = groups.get(key) || { playerId, date, records: [] };
+      group.records.push(entry);
+      groups.set(key, group);
+    });
+    const merged = new Map<string, any>();
+    groups.forEach((group, key) => {
+      merged.set(key, mergeIndividualRecords(group.records, `${group.playerId}_${group.date}`));
+    });
+    return merged;
+  }, [individualTrainingData]);
+
+  const getIndividualRecord = (playerId: string, date: string) =>
+    individualRecordsByPlayerDate.get(`${playerId}|${String(date || '')}`);
+
   // Manuelle Eingaben für "Anzahl" / "Gesamt-Einheiten" (nur während des Tippens)
+  const unitDraftsRef = React.useRef<Record<string, { count?: string; total?: string }>>({});
   const [unitDrafts, setUnitDrafts] = React.useState<Record<string, { count?: string; total?: string }>>({});
 
   const setUnitDraft = (playerId: string, field: 'count' | 'total', value: string | undefined) => {
-    setUnitDrafts(prev => {
-      const next = { ...prev, [playerId]: { ...prev[playerId] } };
-      if (value === undefined) delete next[playerId][field];
-      else next[playerId][field] = value;
-      if (next[playerId].count === undefined && next[playerId].total === undefined) delete next[playerId];
-      return next;
-    });
+    const next = { ...unitDraftsRef.current, [playerId]: { ...unitDraftsRef.current[playerId] } };
+    if (value === undefined) delete next[playerId][field];
+    else next[playerId][field] = value;
+    if (next[playerId].count === undefined && next[playerId].total === undefined) delete next[playerId];
+    unitDraftsRef.current = next;
+    setUnitDrafts(next);
   };
 
   const saveUnitOverride = (playerId: string, field: 'individualUnitsCount' | 'individualUnitsTotal', raw: string) => {
@@ -114,14 +167,41 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
     field: 'individualUnitsCount' | 'individualUnitsTotal',
     draftKey: 'count' | 'total'
   ) => {
-    const draft = unitDrafts[playerId]?.[draftKey];
+    const draft = unitDraftsRef.current[playerId]?.[draftKey];
     if (draft === undefined) return;
     saveUnitOverride(playerId, field, draft);
     setUnitDraft(playerId, draftKey, undefined);
   };
 
+  // Auch die normalen Textfelder erst beim Verlassen speichern. Sonst lösen
+  // die einzelnen Tastendrücke mehrere Firestore-Writes aus, die in
+  // unterschiedlicher Reihenfolge ankommen und ältere Zwischenstände
+  // wiederherstellen können – dann fehlten eingegebene Werte in der Ansicht.
+  const recordDraftsRef = React.useRef<Record<string, string>>({});
+  const [recordDrafts, setRecordDrafts] = React.useState<Record<string, string>>({});
+  const recordDraftKey = (playerId: string, field: string) => `${playerId}|${selectedIndividualDate}|${field}`;
+  const getRecordDisplayValue = (playerId: string, field: string, fallback: any) =>
+    recordDrafts[recordDraftKey(playerId, field)] ?? (fallback ?? '');
+
+  const setRecordDraft = (playerId: string, field: string, value: string) => {
+    const key = recordDraftKey(playerId, field);
+    recordDraftsRef.current = { ...recordDraftsRef.current, [key]: value };
+    setRecordDrafts(recordDraftsRef.current);
+  };
+
+  const commitRecordDraft = (playerId: string, field: string) => {
+    const key = recordDraftKey(playerId, field);
+    const value = recordDraftsRef.current[key];
+    if (value === undefined) return;
+    handleUpdateIndividualTraining(playerId, field, value);
+    const next = { ...recordDraftsRef.current };
+    delete next[key];
+    recordDraftsRef.current = next;
+    setRecordDrafts(next);
+  };
+
   const getPlayerAmpelStatus = (player: Player): 'Grün' | 'Gelb' | 'Rot' => {
-    const record = individualTrainingData.find(r => r.playerId === player.id && r.date === selectedIndividualDate);
+    const record = getIndividualRecord(player.id, selectedIndividualDate);
     if (record?.loadAmpel) return record.loadAmpel;
     if (player.loadAmpel) return player.loadAmpel;
     if (player.isInjured || player.status === 'Verletzt') return 'Rot';
@@ -140,34 +220,25 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
       else if (status === 'Rot') red++;
     });
     return { green, yellow, red, total: sortedPlayers.length };
-  }, [sortedPlayers, individualTrainingData, selectedIndividualDate]);
+  }, [sortedPlayers, individualRecordsByPlayerDate, selectedIndividualDate]);
 
   const countByPlayerId = React.useMemo(() => {
-    const seen = new Set<string>();
     const map = new Map<string, number>();
-    (individualTrainingData || []).forEach((entry: any) => {
+    individualRecordsByPlayerDate.forEach((entry: any) => {
       const playerId = entry?.playerId;
       if (!playerId) return;
-      const key = `${playerId}|${String(entry?.date || '')}`;
-      if (seen.has(key)) return;
-      seen.add(key);
       map.set(playerId, (map.get(playerId) || 0) + 1);
     });
     return map;
-  }, [individualTrainingData]);
+  }, [individualRecordsByPlayerDate]);
 
   const getEntryCount = (playerId: string) => countByPlayerId.get(playerId) ?? 0;
 
   const totalsByPlayerId = React.useMemo(() => {
-    const seen = new Set<string>();
     const map = new Map<string, number>();
-    (individualTrainingData || []).forEach((entry: any) => {
+    individualRecordsByPlayerDate.forEach((entry: any) => {
       const playerId = entry?.playerId;
       if (!playerId) return;
-      const key = `${playerId}|${String(entry?.date || '')}`;
-      // Doppelte Datensätze desselben Spielers/Tags nicht doppelt zählen.
-      if (seen.has(key)) return;
-      seen.add(key);
 
       // Bevorzugt explizit erfasste Einheiten (auch als Text gespeichert),
       // sonst die Summe der Einzelfelder (Erster Kontakt bis Handlungsschnelligkeit).
@@ -185,7 +256,7 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
       map.set(playerId, (map.get(playerId) || 0) + val);
     });
     return map;
-  }, [individualTrainingData]);
+  }, [individualRecordsByPlayerDate]);
 
   const getTotalUnits = (playerId: string) => totalsByPlayerId.get(playerId) ?? 0;
 
@@ -467,7 +538,10 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
                       </td>
                     </tr>
                     {categoryPlayers.map((player, pIdx) => {
-                      const record = individualTrainingData.find(r => r.playerId === player.id && r.date === selectedIndividualDate) || {
+                      const record = getIndividualRecord(player.id, selectedIndividualDate) || {
+                        id: `${player.id}_${selectedIndividualDate}`,
+                        playerId: player.id,
+                        date: selectedIndividualDate,
                         focus: '',
                         goals: '',
                         status: '',
@@ -644,8 +718,10 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
                             <input 
                               type="date"
                               className={`w-full bg-[#0A0E17] text-white border border-[#334155] px-2 py-1 rounded-lg text-xs font-bold focus:outline-none focus:border-[#F59E0B] ${!isEditing ? 'opacity-80 cursor-not-allowed' : ''} [color-scheme:dark]`}
-                              value={record.targetDate || ''}
-                              onChange={(e) => handleUpdateIndividualTraining(player.id, 'targetDate', e.target.value)}
+                              value={getRecordDisplayValue(player.id, 'targetDate', record.targetDate)}
+                              onChange={(e) => setRecordDraft(player.id, 'targetDate', e.target.value)}
+                              onBlur={() => commitRecordDraft(player.id, 'targetDate')}
+                              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                               disabled={!isEditing}
                             />
                           </td>
@@ -654,8 +730,10 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
                               type="text"
                               className={`w-full bg-[#0A0E17] text-white border border-[#334155] px-2.5 py-1 rounded-lg text-xs font-bold uppercase focus:outline-none focus:border-[#F59E0B] placeholder:text-slate-600 ${!isEditing ? 'opacity-80 cursor-not-allowed' : ''}`}
                               placeholder={isEditing ? "Z.B. ABSCHLUSS..." : ""}
-                              value={record.focus || ''}
-                              onChange={(e) => handleUpdateIndividualTraining(player.id, 'focus', e.target.value)}
+                              value={getRecordDisplayValue(player.id, 'focus', record.focus)}
+                              onChange={(e) => setRecordDraft(player.id, 'focus', e.target.value)}
+                              onBlur={() => commitRecordDraft(player.id, 'focus')}
+                              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                               disabled={!isEditing}
                             />
                           </td>
@@ -664,8 +742,10 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
                               type="text"
                               className={`w-full bg-[#0A0E17] text-slate-300 border border-[#334155] px-2.5 py-1 rounded-lg text-xs italic font-medium focus:outline-none focus:border-[#F59E0B] placeholder:text-slate-600 ${!isEditing ? 'opacity-80 cursor-not-allowed' : ''}`}
                               placeholder={isEditing ? "Ziele definieren..." : ""}
-                              value={record.goals || ''}
-                              onChange={(e) => handleUpdateIndividualTraining(player.id, 'goals', e.target.value)}
+                              value={getRecordDisplayValue(player.id, 'goals', record.goals)}
+                              onChange={(e) => setRecordDraft(player.id, 'goals', e.target.value)}
+                              onBlur={() => commitRecordDraft(player.id, 'goals')}
+                              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                               disabled={!isEditing}
                             />
                           </td>
@@ -674,8 +754,10 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
                               type="text"
                               className={`w-full bg-[#0A0E17] text-white border border-[#334155] px-2.5 py-1 rounded-lg text-xs font-bold focus:outline-none focus:border-[#F59E0B] placeholder:text-slate-600 ${!isEditing ? 'opacity-80 cursor-not-allowed' : ''}`}
                               placeholder={isEditing ? "Fortschritt..." : ""}
-                              value={record.status || ''}
-                              onChange={(e) => handleUpdateIndividualTraining(player.id, 'status', e.target.value)}
+                              value={getRecordDisplayValue(player.id, 'status', record.status)}
+                              onChange={(e) => setRecordDraft(player.id, 'status', e.target.value)}
+                              onBlur={() => commitRecordDraft(player.id, 'status')}
+                              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                               disabled={!isEditing}
                             />
                           </td>
@@ -701,8 +783,10 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
                               <input 
                                 type="text"
                                 className={`w-full h-full p-1 text-center bg-[#0A0E17] text-white border border-[#334155] rounded text-xs font-bold focus:border-[#F59E0B] focus:outline-none ${!isEditing ? 'opacity-80 cursor-not-allowed' : ''}`}
-                                value={record[field] || ''}
-                                onChange={(e) => handleUpdateIndividualTraining(player.id, field, e.target.value)}
+                                value={getRecordDisplayValue(player.id, field, record[field])}
+                                onChange={(e) => setRecordDraft(player.id, field, e.target.value)}
+                                onBlur={() => commitRecordDraft(player.id, field)}
+                                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                                 placeholder={isEditing ? "-" : ""}
                                 disabled={!isEditing}
                               />

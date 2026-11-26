@@ -1757,7 +1757,9 @@ const App: React.FC = () => {
   };
 
   const handleUpdateIndividualTraining = (playerId: string, field: keyof IndividualTrainingRecord, value: string) => {
-    const existing = individualTrainingData.find(d => d.playerId === playerId && d.date === selectedIndividualDate);
+    const canonicalId = `${playerId}_${selectedIndividualDate}`;
+    const existing = individualTrainingData.find((d: any) => d.id === canonicalId)
+      || individualTrainingData.find(d => d.playerId === playerId && d.date === selectedIndividualDate);
     if (existing) {
       saveIndividualTraining({ ...existing, [field]: value });
     } else {
@@ -2586,7 +2588,12 @@ saveSpieler(updatedPlayer as Spieler);
             setSelectedIndividualDate={setSelectedIndividualDate}
             handleUpdateIndividualTraining={(playerId, field, val) => {
               const id = `${playerId}_${selectedIndividualDate}`;
-              const existingRecord = individualTrainingData.find((r: any) => r.id === id);
+              // Frühere Versionen haben Einträge teils mit abweichender ID
+              // gespeichert. Erst den kanonischen Datensatz nehmen, sonst den
+              // vorhandenen Datensatz desselben Spielers/Tags aktualisieren –
+              // so entstehen keine neuen Dubletten und Eingaben bleiben sichtbar.
+              const existingRecord = individualTrainingData.find((r: any) => r.id === id)
+                || individualTrainingData.find((r: any) => r.playerId === playerId && r.date === selectedIndividualDate);
               
               if (field === 'delete' && existingRecord) {
                 removeIndividualTraining(existingRecord.id)
