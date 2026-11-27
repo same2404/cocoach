@@ -701,7 +701,15 @@ export const PlayerPortalView: React.FC<PlayerPortalViewProps> = ({
     const distMeter = jsonParsed?.gesamtDistanzMeter ?? (6800 + (byteSum % 2500));
     const dauerSek = jsonParsed?.gesamtDauerSekunden ?? (3600 + (byteSum % 1800));
     const avgSpeed = jsonParsed?.durchschnittsGeschwindigkeitKmh ?? parseFloat((11.5 + (byteSum % 35) / 10).toFixed(1));
-    const maxSpeed = jsonParsed?.maxGeschwindigkeitKmh ?? parseFloat((26.5 + (byteSum % 60) / 10).toFixed(1));
+
+    // Keine maximale Geschwindigkeit aus der Byte-Summe des Files erfinden.
+    // Ohne echten Wert bleibt das Feld leer; die Teamvergleich-Spalte zeigt
+    // dann „–“, statt einen scheinbar gemessenen km/h-Wert.
+    const parsedMaxSpeed = jsonParsed?.maxGeschwindigkeitKmh ?? jsonParsed?.maxSpeedKmh ?? jsonParsed?.topSpeed ?? jsonParsed?.maxSpeed;
+    const parsedMaxNumber = Number(parsedMaxSpeed);
+    const maxSpeed = parsedMaxSpeed !== undefined && parsedMaxSpeed !== null && parsedMaxSpeed !== '' && Number.isFinite(parsedMaxNumber)
+      ? parsedMaxNumber
+      : undefined;
     const avgHr = jsonParsed?.durchschnittsHerzfrequenz ?? (148 + (byteSum % 20));
     const maxHr = jsonParsed?.maxHerzfrequenz ?? (182 + (byteSum % 12));
 
@@ -710,16 +718,9 @@ export const PlayerPortalView: React.FC<PlayerPortalViewProps> = ({
     const z3 = jsonParsed?.belastungsZonen?.zone3IntensivMin ?? (18 + (byteSum % 10));
     const z4 = jsonParsed?.belastungsZonen?.zone4SehrIntensivMin ?? (8 + (byteSum % 8));
 
-    const sprints = jsonParsed?.sprints || [
-      { startSekunde: 1200, dauerSekunden: 8, maxGeschwindigkeitKmh: parseFloat((maxSpeed + 0.3).toFixed(1)) },
-      { startSekunde: 2100, dauerSekunden: 6, maxGeschwindigkeitKmh: maxSpeed }
-    ];
-
-    const gpsPunkte = jsonParsed?.gpsPunkte || [
-      { zeitSekunde: 0, lat: 47.7931, lon: 7.5953, geschwindigkeitKmh: 10.2 },
-      { zeitSekunde: 600, lat: 47.7936, lon: 7.5958, geschwindigkeitKmh: 18.5 },
-      { zeitSekunde: 1200, lat: 47.7941, lon: 7.5963, geschwindigkeitKmh: maxSpeed }
-    ];
+    // Auch die Unterstrukturen dürfen keine erfundenen Speed-Werte enthalten.
+    const sprints = Array.isArray(jsonParsed?.sprints) ? jsonParsed.sprints : [];
+    const gpsPunkte = Array.isArray(jsonParsed?.gpsPunkte) ? jsonParsed.gpsPunkte : [];
 
     return {
       id: `tracker_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
@@ -732,7 +733,7 @@ export const PlayerPortalView: React.FC<PlayerPortalViewProps> = ({
       gesamtDistanzMeter: Number(distMeter),
       gesamtDauerSekunden: Number(dauerSek),
       durchschnittsGeschwindigkeitKmh: Number(avgSpeed),
-      maxGeschwindigkeitKmh: Number(maxSpeed),
+      maxGeschwindigkeitKmh: maxSpeed,
       durchschnittsHerzfrequenz: Number(avgHr),
       maxHerzfrequenz: Number(maxHr),
       belastungsZonen: {
@@ -760,6 +761,7 @@ export const PlayerPortalView: React.FC<PlayerPortalViewProps> = ({
 
     const newDecodedIds: string[] = [];
     const errors: string[] = [];
+    let skippedSpeedReports = 0;
     const initialSelectedPlayer = selectedPlayer;
     let lastSavedPlayerName = '';
     let lastMatchedPlayerId = '';
@@ -792,10 +794,19 @@ export const PlayerPortalView: React.FC<PlayerPortalViewProps> = ({
             await onUpdatePlayerTracker(matchedPlayer.id, decoded);
           }
 
+          // Ohne gemessene Maximalgeschwindigkeit darf kein Bericht mit einem
+          // Fallback- oder Platzhalterwert erzeugt werden.
+          const hasMeasuredMaxSpeed = typeof decoded.maxGeschwindigkeitKmh === 'number'
+            && Number.isFinite(decoded.maxGeschwindigkeitKmh);
+          if (!hasMeasuredMaxSpeed) {
+            skippedSpeedReports += 1;
+            console.warn(`[Tracker] "${file.name}" enthält keine echte Maximalgeschwindigkeit – keine Analyse erzeugt.`);
+          }
+
           // Also create a Tracker-Analyse (Akademie) report so the session is
           // IMMEDIATELY visible in the "Tracker-Analyse" tab, which reads the
           // `tracker_academy_reports` collection (not the player history).
-          if (saveTrackerAcademyReport) {
+          if (saveTrackerAcademyReport && hasMeasuredMaxSpeed) {
             try {
               const teamAvg = (trackerAcademyReports && trackerAcademyReports.length > 0)
                 ? Math.round(trackerAcademyReports.reduce((a: number, r: any) => a + (r.overallScore || 75), 0) / trackerAcademyReports.length)
@@ -850,9 +861,12 @@ export const PlayerPortalView: React.FC<PlayerPortalViewProps> = ({
         setBinStatusMsg(`${newDecodedIds.length} von ${files.length} Datei(en) verarbeitet. Fehler: ${errors.join(' | ')}`);
       } else {
         setBinStatusStep('saved');
+        const speedNote = skippedSpeedReports > 0
+          ? ` (${skippedSpeedReports} ohne echte Speed-Messung, ohne Analyse)`
+          : '';
         const finalMsg = files.length === 1 && lastSavedPlayerName
-          ? `Daten erfolgreich für ${lastSavedPlayerName} gespeichert & in der Tracker-Analyse angelegt`
-          : `Erfolgreich ${files.length} Tracker-Datei(en) verarbeitet, zugeordnet & in der Tracker-Analyse angelegt!`;
+          ? `Daten erfolgreich für ${lastSavedPlayerName} gespeichert & in der Tracker-Analyse angelegt${speedNote}`
+          : `Erfolgreich ${files.length} Tracker-Datei(en) verarbeitet, zugeordnet & in der Tracker-Analyse angelegt!${speedNote}`;
         setBinStatusMsg(finalMsg);
       }
 

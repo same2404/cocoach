@@ -42,7 +42,9 @@ export function generateTrackerAcademyReport(
 
   const metrics = {
     totalDistanceKm: inputMetrics.totalDistanceKm ?? totalDistFb ?? Number((Math.random() * 2.5 + 8.2).toFixed(1)), // 8.2 - 10.7 km
-    maxSpeedKmh: inputMetrics.maxSpeedKmh ?? maxSpeedFb ?? Number((Math.random() * 4 + (isSpeedPos ? 30.5 : 28.5)).toFixed(1)), // 28.5 - 34.5 km/h
+    // Kein Zufalls- und kein Positions-Default mehr: ohne gemessenen Wert
+    // bleibt das Feld leer, statt einen scheinbar echten km/h-Wert zu speichern.
+    maxSpeedKmh: inputMetrics.maxSpeedKmh ?? maxSpeedFb ?? null,
     avgSpeedKmh: inputMetrics.avgSpeedKmh ?? avgSpeedFb ?? Number((Math.random() * 1.5 + 6.8).toFixed(1)),
     sprintCount: inputMetrics.sprintCount ?? sprintFb ?? Math.floor(Math.random() * 14 + 12), // 12 - 26 sprints
     highSpeedDistanceMeters: inputMetrics.highSpeedDistanceMeters ?? Math.floor(Math.random() * 350 + 450), // 450 - 800m
@@ -86,20 +88,28 @@ export function generateTrackerAcademyReport(
     : `Sprintschnitt sinkt unter Ermüdung um ${metrics.repeatSprintDropoffPercent}%. Gezielte RSA-Intervallformen empfohlen.`;
 
   // 4. Endgeschwindigkeit Score (0-100)
+  // Ohne Messung wird keine Geschwindigkeit erfunden und die Kategorie nicht
+  // in die Gesamtbewertung einbezogen.
+  const maxSpeed = metrics.maxSpeedKmh;
+  const hasSpeed = maxSpeed !== null && Number.isFinite(maxSpeed);
   const speedBenchmark = isSpeedPos ? 33.5 : 31.5;
-  const speedScore = Math.min(100, Math.max(35, Math.round((metrics.maxSpeedKmh / speedBenchmark) * 88)));
-  const speedText = speedScore >= 85
-    ? `Exzellenter Topspeed mit ${metrics.maxSpeedKmh} km/h. Hohe Explosivität bei Antritten und Tempoläufen.`
+  const speedScore = hasSpeed
+    ? Math.min(100, Math.max(35, Math.round(((maxSpeed as number) / speedBenchmark) * 88)))
+    : 0;
+  const speedText = !hasSpeed
+    ? 'Keine gemessene Maximalgeschwindigkeit – Endgeschwindigkeit nicht bewertet.'
+    : speedScore >= 85
+    ? `Exzellenter Topspeed mit ${maxSpeed} km/h. Hohe Explosivität bei Antritten und Tempoläufen.`
     : speedScore >= 70
-    ? `Guter Maximalspeed (${metrics.maxSpeedKmh} km/h). Passend für das Anforderungsprofil der Position ${pos}.`
-    : `Maximalgeschwindigkeit (${metrics.maxSpeedKmh} km/h) im Ausbaufeld. Schnellkraft- und Antrittstraining ratsam.`;
+    ? `Guter Maximalspeed (${maxSpeed} km/h). Passend für das Anforderungsprofil der Position ${pos}.`
+    : `Maximalgeschwindigkeit (${maxSpeed} km/h) im Ausbaufeld. Schnellkraft- und Antrittstraining ratsam.`;
 
-  // 5. Gesamtfitness Score (0-100)
+  // 5. Gesamtfitness Score (0-100) – ohne Speed-Anteil, wenn nichts gemessen wurde
   const fitnessScore = Math.round(
-    ausdauerScore * 0.30 +
+    (ausdauerScore * 0.30 +
     belastungScore * 0.25 +
     rsaScore * 0.25 +
-    speedScore * 0.20
+    (hasSpeed ? (speedScore as number) * 0.20 : 0)) / (hasSpeed ? 1 : 0.80)
   );
   const fitnessText = fitnessScore >= 82
     ? `Hervorragender Fitnesszustand (${fitnessScore}/100). Der Spieler ist voll wettkampfbereit für 90+ Minuten Intensivität.`
@@ -108,7 +118,8 @@ export function generateTrackerAcademyReport(
     : `Erhöhter Entwicklungs- und Pflegebedarf (${fitnessScore}/100). Gezielte Belastungssteuerung zwingend erforderlich.`;
 
   // Overall Score across the 5 domains
-  const overallScore = Math.round((ausdauerScore + belastungScore + fitnessScore + speedScore + rsaScore) / 5);
+  const scoreSum = ausdauerScore + belastungScore + fitnessScore + rsaScore + (hasSpeed ? (speedScore as number) : 0);
+  const overallScore = Math.round(scoreSum / (hasSpeed ? 5 : 4));
 
   let classification = 'Stabil (Solides Niveau)';
   if (overallScore >= 88) classification = 'Überdurchschnittlich (Spitzenbereich)';
@@ -122,7 +133,7 @@ export function generateTrackerAcademyReport(
     { name: `Ausdauer & Laufdistanz (${metrics.totalDistanceKm} km)`, score: ausdauerScore },
     { name: `Regenerationsfähigkeit & Pulsabfall (${metrics.hrRecoveryDropBpm} bpm)`, score: belastungScore },
     { name: `Wiederholte Sprints (${metrics.sprintCount} Sprints, ${metrics.highSpeedDistanceMeters}m High-Speed)`, score: rsaScore },
-    { name: `Endgeschwindigkeit (${metrics.maxSpeedKmh} km/h Topspeed)`, score: speedScore },
+    ...(hasSpeed ? [{ name: `Endgeschwindigkeit (${maxSpeed} km/h Topspeed)`, score: speedScore as number }] : []),
     { name: `Antritts- & Abbremsfrequenz (${metrics.accelerationsCount} Beschleunigungen)`, score: Math.round((metrics.accelerationsCount / 35) * 90) }
   ].sort((a, b) => b.score - a.score);
 

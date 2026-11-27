@@ -39,7 +39,7 @@ export interface TrackerAcademyReport {
   // Telemetry raw metrics
   metrics: {
     totalDistanceKm: number;
-    maxSpeedKmh: number;
+    maxSpeedKmh: number | null; // null = keine echte Messung vorhanden
     avgSpeedKmh: number;
     sprintCount: number;
     highSpeedDistanceMeters: number;

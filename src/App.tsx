@@ -3086,7 +3086,10 @@ onNavigateToTacticBoard={(_matchId: any, draft?: any) => {
                     gesamtDistanzMeter: trackerData.gesamtDistanzMeter || 0,
                     gesamtDauerSekunden: trackerData.gesamtDauerSekunden || 0,
                     durchschnittsGeschwindigkeitKmh: trackerData.durchschnittsGeschwindigkeitKmh || 0,
-                    maxGeschwindigkeitKmh: trackerData.maxGeschwindigkeitKmh || 0,
+                    // Kein 0-Default für fehlende Speed-Messungen speichern.
+                    ...(Number.isFinite(Number(trackerData.maxGeschwindigkeitKmh))
+                      ? { maxGeschwindigkeitKmh: Number(trackerData.maxGeschwindigkeitKmh) }
+                      : {}),
                     durchschnittsHerzfrequenz: trackerData.durchschnittsHerzfrequenz || 0,
                     maxHerzfrequenz: trackerData.maxHerzfrequenz || 0,
                     belastungsZonen: trackerData.belastungsZonen || { zone1LockerMin: 0, zone2NormalMin: 0, zone3IntensivMin: 0, zone4SehrIntensivMin: 0 },
@@ -3105,7 +3108,10 @@ onNavigateToTacticBoard={(_matchId: any, draft?: any) => {
                     gesamtDistanzMeter: Math.round((trackerData.totalDistanceKm || 0) * 1000),
                     gesamtDauerSekunden: 5400,
                     durchschnittsGeschwindigkeitKmh: 12.5,
-                    maxGeschwindigkeitKmh: trackerData.maxSpeedKmh || 28.5,
+                    // 28.5 war ein Platzhalter und darf nicht als Messwert gespeichert werden.
+                    ...(Number.isFinite(Number(trackerData.maxSpeedKmh))
+                      ? { maxGeschwindigkeitKmh: Number(trackerData.maxSpeedKmh) }
+                      : {}),
                     durchschnittsHerzfrequenz: 155,
                     maxHerzfrequenz: 188,
                     belastungsZonen: { zone1LockerMin: 20, zone2NormalMin: 30, zone3IntensivMin: 25, zone4SehrIntensivMin: 15 },

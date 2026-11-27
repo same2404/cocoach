@@ -982,7 +982,9 @@ ${styles}
                     </div>
                     <div>
                       <span className="text-[9px] text-slate-500 block">Max Speed:</span>
-                      {activeReport.metrics.maxSpeedKmh} km/h
+                      {activeReport.metrics.maxSpeedKmh === null || activeReport.metrics.maxSpeedKmh === undefined
+                        ? '–'
+                        : `${activeReport.metrics.maxSpeedKmh} km/h`}
                     </div>
                     <div>
                       <span className="text-[9px] text-slate-500 block">Sprints:</span>

@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Users, TrendingUp, Activity, Timer, Zap, Shield, Printer, CheckCircle2 } from 'lucide-react';
+import { getMeasuredTopSpeed } from '../../utils/trackerSpeed';
 
 /**
  * Mannschaftsvergleich – rein lesende Auswertung.
@@ -69,7 +70,6 @@ export const TeamComparisonReport: React.FC<TeamComparisonReportProps> = ({
     const minuteRecords = [...competitiveMinutes, ...testMinutes].filter(Boolean);
 
     const data = squad.map((player: any) => {
-      const lastName = String(player?.lastName || '').toLowerCase();
       const record = minuteRecords.find(
         (item: any) => String(item?.playerId) === String(player?.id)
       );
@@ -85,12 +85,12 @@ export const TeamComparisonReport: React.FC<TeamComparisonReportProps> = ({
       const totalMinutes = matchMinutes.reduce((sum, value) => sum + (value || 0), 0);
       const games = matchMinutes.filter((value) => value !== null && value > 0).length;
 
+      // Streng nach Spieler-ID: ein Namens-Fallback könnte Reports eines
+      // anderen Spielers (oder veraltete IDs) in diese Zeile mischen.
       const ownReports = (reports || [])
         .filter((report: any) => {
-          if (!report) return false;
-          if (report.playerId && String(report.playerId) === String(player?.id)) return true;
-          const name = String(report.playerName || '').toLowerCase();
-          return lastName.length > 0 && name.includes(lastName);
+          if (!report || !report.playerId) return false;
+          return String(report.playerId) === String(player?.id);
         })
         .map((report: any) => ({
           date: dateKey(report.analysisDate || report.createdAt),
@@ -105,9 +105,9 @@ export const TeamComparisonReport: React.FC<TeamComparisonReportProps> = ({
         return (km * 1000) / minutes;
       };
 
-      const topSpeeds = ownReports
-        .map((report) => toNumber(report.metrics.maxSpeedKmh))
-        .filter((value): value is number => value !== null);
+      // Top Speed kommt ausschließlich aus den echten Tracker-Sessions
+      // dieses Spielers – nicht aus Berichten, Defaults oder Teamwerten.
+      const measuredTopSpeed = getMeasuredTopSpeed(player);
 
       return {
         id: player.id,
@@ -122,7 +122,7 @@ export const TeamComparisonReport: React.FC<TeamComparisonReportProps> = ({
           ownReports.map((report) => toNumber(report.metrics.highSpeedDistanceMeters))
         ),
         sprints: average(ownReports.map((report) => toNumber(report.metrics.sprintCount))),
-        topSpeed: topSpeeds.length > 0 ? Math.max(...topSpeeds) : null,
+        topSpeed: measuredTopSpeed.value,
       };
     });
 
@@ -275,8 +275,9 @@ ${styles}
             <Users size={18} className="text-[#06B6D4]" /> Datenvergleich im Kader
           </h2>
           <p className="text-xs text-[#94A3B8] mt-1">
-            Sortierung per Klick auf eine Spalte. Werte sind Durchschnitte je Spieler über alle
-            erfassten Analysen; Spalten ohne Messwerte zeigen „–“.
+            Sortierung per Klick auf eine Spalte. „Top km/h“ ist der höchste gemessene
+            Einzelwert aus den Tracker-Sessions des Spielers; alle anderen Werte sind
+            Durchschnitte je Spieler. Ohne Messwert erscheint „–“.
           </p>
         </div>
         <div className="flex items-center gap-3">
