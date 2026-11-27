@@ -67,6 +67,12 @@ import { MatchPlanningView, YearlyPlanView, BudgetFinanceView, CardStatisticsShe
 import { AUTHORIZED_STAFF_LIST } from './components/views/AccessControlView';
 import { getPositionOrder, sortPlayers, isPlayer } from './utils/playerSorting';
 import { getLastRegularSession, isBlockedTrainingWeekday, toIsoDate } from './utils/trainingRules';
+import {
+  DEFAULT_WINTER_PREP_START,
+  SUMMER_PREP_END,
+  SUMMER_PREP_START,
+  duplicateSummerPreparation
+} from './utils/duplicatePreparation';
 import PersonnelView from './components/views/PersonnelView';
 import { UniformView } from './components/UniformView';
 import { FocusTimer } from './components/FocusTimer';
@@ -960,6 +966,73 @@ const App: React.FC = () => {
     if (hasChanged) {
       await saveYearlyPlan(dayPlan);
     }
+  };
+
+  // Komplette Sommervorbereitung in die Wintervorbereitung duplizieren.
+  // Die detailreichen Trainingssessions werden direkt aus Firestore gelesen,
+  // damit große Base64-Bilder vollständig mitkopiert werden (der Lite-Hook
+  // entfernt sie aus dem React-State). Quelle bleibt unverändert.
+  const handleDuplicateSummerToWinter = async (
+    startDate: string,
+    trainingDays: number[]
+  ): Promise<{ units: number; sessions: number }> => {
+    if (!Array.isArray(trainingDays) || trainingDays.length === 0) {
+      throw new Error('Bitte mindestens einen Trainingstag auswählen.');
+    }
+
+    const summerDates = vorbereitungSommer
+      .map((item: any) => toIsoDate(item?.date || item?.datum))
+      .filter(Boolean)
+      .sort();
+    const rangeStart = summerDates[0] || SUMMER_PREP_START;
+    const rangeEnd = summerDates[summerDates.length - 1] || SUMMER_PREP_END;
+
+    let summerSessions: any[] = [];
+    try {
+      const snapshot = await getDocs(collection(db, getCollectionPath('training_sessions')));
+      summerSessions = snapshot.docs
+        .map(document => ({ id: document.id, ...document.data() }))
+        .filter((session: any) => {
+          const iso = toIsoDate(session?.date);
+          return !!iso && iso >= rangeStart && iso <= rangeEnd;
+        });
+    } catch (error) {
+      console.warn('[Duplizierung] Trainingsdetails konnten nicht vollständig gelesen werden:', error);
+      summerSessions = trainingSessions.filter((session: any) => {
+        const iso = toIsoDate(session?.date);
+        return !!iso && iso >= rangeStart && iso <= rangeEnd;
+      });
+    }
+
+    const copy = duplicateSummerPreparation({
+      summerUnits: vorbereitungSommer,
+      summerSessions,
+      startDate,
+      trainingDays
+    });
+
+    for (const unit of copy.winterUnits) {
+      await saveVorbereitungWinter(unit);
+    }
+    for (const session of copy.winterSessions) {
+      await saveTrainingSession(session);
+    }
+
+    await saveWinterConfig({
+      id: 'default',
+      startDate,
+      endDate: copy.endDate,
+      trainingDays,
+      duplicatedAt: Date.now(),
+      summerUnits: copy.winterUnits.length,
+      summerSessions: copy.winterSessions.length
+    });
+
+    setToast({
+      message: `${copy.winterUnits.length} Vorbereitungs-Einheit(en) und ${copy.winterSessions.length} Trainings-Einheit(en) in die Wintervorbereitung kopiert.`,
+      id: Date.now()
+    });
+    return { units: copy.winterUnits.length, sessions: copy.winterSessions.length };
   };
 
   // Sync Test Matches to Yearly Plan
@@ -2317,6 +2390,8 @@ const App: React.FC = () => {
             isEditing={isEditing} 
             setToast={setToast}
             opponents={opponents}
+            winterStartDate={(winterPrepConfig as any[])?.[0]?.startDate || DEFAULT_WINTER_PREP_START}
+            onDuplicateToWinter={handleDuplicateSummerToWinter}
           />
         );
       case 'winter_prep':
@@ -2328,6 +2403,8 @@ const App: React.FC = () => {
             isEditing={isEditing} 
             setToast={setToast}
             opponents={opponents}
+            startDate={(winterPrepConfig as any[])?.[0]?.startDate}
+            endDate={(winterPrepConfig as any[])?.[0]?.endDate}
           />
         );
       case 'attendance':

@@ -2,6 +2,7 @@ import React from 'react';
 import { CloudSnow } from 'lucide-react';
 import { SummerPrepUnit } from '../../types';
 import { PreparationView } from './PreparationView';
+import { DEFAULT_WINTER_PREP_START } from '../../utils/duplicatePreparation';
 
 interface WinterPreparationViewProps {
   data: SummerPrepUnit[];
@@ -10,6 +11,8 @@ interface WinterPreparationViewProps {
   isEditing?: boolean;
   setToast?: (toast: { message: string; id: number }) => void;
   opponents?: { id: string, name: string }[];
+  startDate?: string;
+  endDate?: string;
 }
 
 export const WinterPreparationView: React.FC<WinterPreparationViewProps> = ({
@@ -18,15 +21,17 @@ export const WinterPreparationView: React.FC<WinterPreparationViewProps> = ({
   onDelete,
   isEditing = false,
   setToast,
-  opponents = []
+  opponents = [],
+  startDate: configuredStartDate,
+  endDate: configuredEndDate
 }) => {
-  const startDate = "2027-01-05";
-  const endDate = "2027-03-16";
+  const startDate = configuredStartDate || DEFAULT_WINTER_PREP_START;
+  const endDate = configuredEndDate || '2027-03-16';
 
   return (
     <PreparationView
       title="Winter-Vorbereitung"
-      subtitle={`Vorbereitungsplan 05.01.2027 - 16.03.2027`}
+      subtitle={`Vorbereitungsplan ${startDate} - ${endDate}`}
       icon={<CloudSnow size={14} className="text-blue-400" />}
       startDate={startDate}
       endDate={endDate}
