@@ -968,19 +968,36 @@ const App: React.FC = () => {
     }
   };
 
-  // Komplette Sommervorbereitung in die Wintervorbereitung duplizieren.
-  // Die detailreichen Trainingssessions werden direkt aus Firestore gelesen,
-  // damit große Base64-Bilder vollständig mitkopiert werden (der Lite-Hook
-  // entfernt sie aus dem React-State). Quelle bleibt unverändert.
+  // Sommervorbereitung in die Wintervorbereitung duplizieren.
+  // „Komplett“ übernimmt alle Sommer-Einheiten, „Einzeleinheiten“ nur die
+  // ausgewählten. Dabei werden auch die zugehörigen detailreichen
+  // Trainingssessions (gleiches Ausgangsdatum) mitkopiert. Die Sessions werden
+  // direkt aus Firestore gelesen, damit große Base64-Bilder vollständig
+  // erhalten bleiben (der Lite-Hook entfernt sie aus dem React-State).
+  // Quelle und bereits gespeicherte Belastungs-/Intensitätswerte bleiben unberührt.
   const handleDuplicateSummerToWinter = async (
     startDate: string,
-    trainingDays: number[]
+    trainingDays: number[],
+    selectedUnitIds?: string[]
   ): Promise<{ units: number; sessions: number }> => {
     if (!Array.isArray(trainingDays) || trainingDays.length === 0) {
       throw new Error('Bitte mindestens einen Trainingstag auswählen.');
     }
 
-    const summerDates = vorbereitungSommer
+    const selectedSet =
+      Array.isArray(selectedUnitIds) && selectedUnitIds.length > 0
+        ? new Set(selectedUnitIds.map(String))
+        : null;
+    const summerUnits = selectedSet
+      ? vorbereitungSommer.filter((item: any) => selectedSet.has(String(item?.id)))
+      : vorbereitungSommer;
+    const selectedDates = new Set(
+      summerUnits
+        .map((item: any) => toIsoDate(item?.date || item?.datum))
+        .filter(Boolean)
+    );
+
+    const summerDates = summerUnits
       .map((item: any) => toIsoDate(item?.date || item?.datum))
       .filter(Boolean)
       .sort();
@@ -994,21 +1011,29 @@ const App: React.FC = () => {
         .map(document => ({ id: document.id, ...document.data() }))
         .filter((session: any) => {
           const iso = toIsoDate(session?.date);
-          return !!iso && iso >= rangeStart && iso <= rangeEnd;
+          return !!iso && iso >= rangeStart && iso <= rangeEnd &&
+            (!selectedSet || selectedDates.has(iso));
         });
     } catch (error) {
       console.warn('[Duplizierung] Trainingsdetails konnten nicht vollständig gelesen werden:', error);
       summerSessions = trainingSessions.filter((session: any) => {
         const iso = toIsoDate(session?.date);
-        return !!iso && iso >= rangeStart && iso <= rangeEnd;
+        return !!iso && iso >= rangeStart && iso <= rangeEnd &&
+          (!selectedSet || selectedDates.has(iso));
       });
     }
 
     const copy = duplicateSummerPreparation({
-      summerUnits: vorbereitungSommer,
+      summerUnits,
       summerSessions,
       startDate,
       trainingDays
+    });
+
+    console.info('[Duplizierung] Sommer → Winter', {
+      modus: selectedSet ? 'Einzeleinheiten' : 'Komplett',
+      einheiten: summerUnits.length,
+      trainingsDetails: summerSessions.length
     });
 
     for (const unit of copy.winterUnits) {
@@ -1018,18 +1043,21 @@ const App: React.FC = () => {
       await saveTrainingSession(session);
     }
 
-    await saveWinterConfig({
-      id: 'default',
-      startDate,
-      endDate: copy.endDate,
-      trainingDays,
-      duplicatedAt: Date.now(),
-      summerUnits: copy.winterUnits.length,
-      summerSessions: copy.winterSessions.length
-    });
+    // Eine Teil-Duplizierung darf die Konfiguration der Gesamtwinter nicht überschreiben.
+    if (!selectedSet) {
+      await saveWinterConfig({
+        id: 'default',
+        startDate,
+        endDate: copy.endDate,
+        trainingDays,
+        duplicatedAt: Date.now(),
+        summerUnits: copy.winterUnits.length,
+        summerSessions: copy.winterSessions.length
+      });
+    }
 
     setToast({
-      message: `${copy.winterUnits.length} Vorbereitungs-Einheit(en) und ${copy.winterSessions.length} Trainings-Einheit(en) in die Wintervorbereitung kopiert.`,
+      message: `${selectedSet ? 'Ausgewählte' : 'Alle'} ${copy.winterUnits.length} Vorbereitungs-Einheit(en) und ${copy.winterSessions.length} Trainings-Einheit(en) in die Wintervorbereitung kopiert.`,
       id: Date.now()
     });
     return { units: copy.winterUnits.length, sessions: copy.winterSessions.length };
