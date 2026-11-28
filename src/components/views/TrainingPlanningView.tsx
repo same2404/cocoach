@@ -556,14 +556,27 @@ export const matchPlayerToMaster = (
   }
 
   if (rawName.includes('dischinger') || rawName.includes('disch')) {
+    // „Dischinger J Johnatan“ (häufig mit LF/ST) ist Jonathan (19), nicht Milan (26).
+    // Diese Zuordnung muss vor dem ST-Treffer stehen, sonst erscheint derselbe
+    // Spieler in Trainingslisten doppelt – einmal mit, einmal ohne Nummer.
+    if (
+      rawName.includes('johnatan') ||
+      rawName.includes('jonathan') ||
+      rawName.includes('joni') ||
+      rawName.includes('j ') ||
+      rawName.endsWith(' j') ||
+      rawPos.includes('LF') ||
+      rawPos.includes('RM') ||
+      rawPos.includes('RW') ||
+      rawPos.includes('19')
+    ) {
+      return masterPlayers.find(p => p.id === '19' || (p.lastName?.toLowerCase() === 'dischinger' && p.firstName?.toLowerCase() === 'jonathan')) || null;
+    }
     if (rawName.includes('max') || rawPos.includes('IV') || rawPos.includes('4')) {
       return masterPlayers.find(p => p.id === '4' || (p.lastName?.toLowerCase() === 'dischinger' && p.firstName?.toLowerCase().startsWith('max'))) || null;
     }
     if (rawName.includes('milan') || rawPos.includes('ST') || rawPos.includes('26')) {
       return masterPlayers.find(p => p.id === 'dischinger_milan' || (p.lastName?.toLowerCase() === 'dischinger' && p.firstName?.toLowerCase() === 'milan')) || null;
-    }
-    if (rawName.includes('jonathan') || rawName.includes('joni') || rawPos.includes('RM') || rawPos.includes('RW') || rawPos.includes('19')) {
-      return masterPlayers.find(p => p.id === '19' || (p.lastName?.toLowerCase() === 'dischinger' && p.firstName?.toLowerCase() === 'jonathan')) || null;
     }
     return masterPlayers.find(p => p.id === '4') || null;
   }
@@ -813,6 +826,12 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const [lastSavedSquad, setLastSavedSquad] = useSyncedState<any[]>('last_training_squad_v1', []);
   const [isEditing, setIsEditing] = useState(true);
   const [localSession, setLocalSession] = useState<TrainingSession | null>(null);
+
+  // Einheitliche, dublettenfreie Spielerliste für alle Trainingsansichten.
+  const displaySessionPlayers = React.useMemo(
+    () => deduplicateSessionPlayers(localSession?.players || [], players),
+    [localSession?.players, players]
+  );
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -3924,7 +3943,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
               </div>
               <div className="flex-1 min-w-0">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-                {(localSession.players || []).map((p: any, i: number) => (
+                {displaySessionPlayers.map((p: any, i: number) => (
                   <div key={i} className={`flex items-center gap-2 px-3 py-1.5 text-xs rounded ${i % 2 === 0 ? 'bg-slate-50' : 'bg-white'}`}>
                     <span className="font-black text-slate-500 w-6 text-right">{i + 1}.</span>
                     <span className="font-bold flex-1">{p.name}</span>
@@ -3942,10 +3961,10 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                 ))}
               </div>
               <div className="mt-2 text-[9px] font-bold text-slate-500">
-                Gesamt: {(localSession.players || []).length} | 
-                Anwesend: {(localSession.players || []).filter((p: any) => p.status === '1' || !p.status).length} | 
-                Verletzt: {(localSession.players || []).filter((p: any) => p.status === 'B').length} | 
-                Krank: {(localSession.players || []).filter((p: any) => p.status === 'k').length}
+                Gesamt: {displaySessionPlayers.length} | 
+                Anwesend: {displaySessionPlayers.filter((p: any) => p.status === '1' || !p.status).length} | 
+                Verletzt: {displaySessionPlayers.filter((p: any) => p.status === 'B').length} | 
+                Krank: {displaySessionPlayers.filter((p: any) => p.status === 'k').length}
               </div>
               </div>
             </div>
@@ -6056,7 +6075,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 <Users size={16} /> Kader & Anwesenheit
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-                {(localSession.players || []).map((p: any, i: number) => (
+                {displaySessionPlayers.map((p: any, i: number) => (
                   <div key={i} className={`flex items-center gap-2 px-3 py-1.5 text-xs rounded ${i % 2 === 0 ? 'bg-slate-50' : 'bg-white'}`}>
                     <span className="font-black text-slate-500 w-6 text-right">{i + 1}.</span>
                     <span className="font-bold flex-1">{p.name}</span>
@@ -6074,10 +6093,10 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 ))}
               </div>
               <div className="mt-2 text-[9px] font-bold text-slate-500">
-                Gesamt: {(localSession.players || []).length} | 
-                Anwesend: {(localSession.players || []).filter((p: any) => p.status === '1' || !p.status).length} | 
-                Verletzt: {(localSession.players || []).filter((p: any) => p.status === 'B').length} | 
-                Krank: {(localSession.players || []).filter((p: any) => p.status === 'k').length}
+                Gesamt: {displaySessionPlayers.length} | 
+                Anwesend: {displaySessionPlayers.filter((p: any) => p.status === '1' || !p.status).length} | 
+                Verletzt: {displaySessionPlayers.filter((p: any) => p.status === 'B').length} | 
+                Krank: {displaySessionPlayers.filter((p: any) => p.status === 'k').length}
               </div>
             </div>
 
