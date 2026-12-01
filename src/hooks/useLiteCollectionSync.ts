@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { collection, onSnapshot, doc, setDoc, deleteDoc, query, orderBy, limit } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, deleteDoc, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db, ensureAnonymousSession, isRetryableSnapshotError } from '../firebase';
 import { getLocalCollection, saveLocalCollection, enqueueSyncOperation, getPendingLocalItems } from '../lib/offlineStorage';
 
@@ -144,71 +144,78 @@ export function useLiteCollectionSync<T>(
     let stopped = false;
     let currentUnsubscribe: (() => void) | null = null;
     let retryTimer: number | null = null;
+    let fallbackTimer: number | null = null;
     let retries = 0;
+    let gotSnapshot = false;
+
+    const applySnapshot = async (snapshot: { forEach: (cb: (docSnap: any) => void) => void }) => {
+      gotSnapshot = true;
+      window.clearTimeout(watchdog);
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+      const items: T[] = [];
+      snapshot.forEach((docSnap) => {
+        items.push({ [idField]: docSnap.id, ...docSnap.data() } as unknown as T);
+      });
+
+      try {
+        const [pending, cached] = await Promise.all([
+          getPendingLocalItems(effectiveCollection),
+          getLocalCollection(effectiveCollection),
+        ]);
+        const idKey = (it: any) => String(it?.[idField] || it?.id);
+
+        const setMap = new Map<string, any>();
+        const deleteIds = new Set<string>();
+        for (const op of pending) {
+          if (op.operation === 'SET' && op.data) setMap.set(op.itemId, op.data);
+          else if (op.operation === 'DELETE') deleteIds.add(op.itemId);
+        }
+        let mergedItems = items;
+        if (deleteIds.size > 0) {
+          mergedItems = items.filter((it) => !deleteIds.has(idKey(it)));
+        }
+        for (const [pid, pdata] of setMap) {
+          const idx = mergedItems.findIndex((it) => idKey(it) === pid);
+          const obj = { [idField]: pid, ...pdata } as unknown as T;
+          if (idx >= 0) mergedItems[idx] = obj;
+          else mergedItems.push(obj);
+        }
+        for (const source of [cached, dataRef.current]) {
+          if (!Array.isArray(source)) continue;
+          const known = new Set(mergedItems.map(idKey));
+          for (const localItem of source) {
+            const ck = idKey(localItem);
+            if (!ck || deleteIds.has(ck)) continue;
+            if (!known.has(ck)) {
+              mergedItems.push(localItem as T);
+              known.add(ck);
+            }
+          }
+        }
+        if (stopped) return;
+        const cleaned = applyLite(mergedItems);
+        setData(cleaned);
+        dataRef.current = cleaned;
+        setLoading(false);
+        saveLocalCollection(effectiveCollection, cleaned).catch((e) =>
+          console.warn(`[Offline] Cache ${effectiveCollection} nicht geschrieben:`, e)
+        );
+      } catch (e) {
+        if (stopped) return;
+        console.warn(`[Offline] Merge der offenen Writes fehlgeschlagen:`, e);
+        const cleaned = applyLite(items);
+        setData(cleaned);
+        dataRef.current = cleaned;
+        setLoading(false);
+      }
+    };
 
     const startListener = () => {
       if (stopped) return;
+      if (currentUnsubscribe) currentUnsubscribe();
       currentUnsubscribe = onSnapshot(
         q,
-        async (snapshot) => {
-          window.clearTimeout(watchdog);
-          const items: T[] = [];
-          snapshot.forEach((docSnap) => {
-            items.push({ [idField]: docSnap.id, ...docSnap.data() } as unknown as T);
-          });
-
-          try {
-            const [pending, cached] = await Promise.all([
-              getPendingLocalItems(effectiveCollection),
-              getLocalCollection(effectiveCollection),
-            ]);
-            const idKey = (it: any) => String(it?.[idField] || it?.id);
-
-            const setMap = new Map<string, any>();
-            const deleteIds = new Set<string>();
-            for (const op of pending) {
-              if (op.operation === 'SET' && op.data) setMap.set(op.itemId, op.data);
-              else if (op.operation === 'DELETE') deleteIds.add(op.itemId);
-            }
-            let mergedItems = items;
-            if (deleteIds.size > 0) {
-              mergedItems = items.filter((it) => !deleteIds.has(idKey(it)));
-            }
-            for (const [pid, pdata] of setMap) {
-              const idx = mergedItems.findIndex((it) => idKey(it) === pid);
-              const obj = { [idField]: pid, ...pdata } as unknown as T;
-              if (idx >= 0) mergedItems[idx] = obj;
-              else mergedItems.push(obj);
-            }
-            for (const source of [cached, dataRef.current]) {
-              if (!Array.isArray(source)) continue;
-              const known = new Set(mergedItems.map(idKey));
-              for (const localItem of source) {
-                const ck = idKey(localItem);
-                if (!ck || deleteIds.has(ck)) continue;
-                if (!known.has(ck)) {
-                  mergedItems.push(localItem as T);
-                  known.add(ck);
-                }
-              }
-            }
-            if (stopped) return;
-            const cleaned = applyLite(mergedItems);
-            setData(cleaned);
-            dataRef.current = cleaned;
-            setLoading(false);
-            saveLocalCollection(effectiveCollection, cleaned).catch((e) =>
-              console.warn(`[Offline] Cache ${effectiveCollection} nicht geschrieben:`, e)
-            );
-          } catch (e) {
-            if (stopped) return;
-            console.warn(`[Offline] Merge der offenen Writes fehlgeschlagen:`, e);
-            const cleaned = applyLite(items);
-            setData(cleaned);
-            dataRef.current = cleaned;
-            setLoading(false);
-          }
-        },
+        (snapshot) => { void applySnapshot(snapshot); },
         (err) => {
           if (stopped) return;
           console.error(`[Firestore] Error ${effectiveCollection}:`, err.message);
@@ -233,10 +240,29 @@ export function useLiteCollectionSync<T>(
 
     startListener();
 
+    // Direktlese-Fallback: Manche Netze/iframes lassen den WebChannel-
+    // Langpoll-Listener dauerhaft hängen, obwohl Firestore erreichbar ist.
+    // Nach 2,5s ohne Snapshot wird der echte Stand EINMAL mit getDocs gelesen.
+    // Das ist rein lesend: keine neuen Datensätze, keine Löschungen.
+    fallbackTimer = window.setTimeout(() => {
+      if (stopped || gotSnapshot) return;
+      void (async () => {
+        try {
+          const snap = await getDocs(q);
+          if (stopped || gotSnapshot) return;
+          await applySnapshot(snap);
+          console.info(`[Firestore] Direktlese-Fallback ${effectiveCollection}: ${snap.size} Datensätze geladen.`);
+        } catch (e: any) {
+          console.warn(`[Firestore] Direktlese-Fallback ${effectiveCollection} fehlgeschlagen:`, e?.message || e);
+        }
+      })();
+    }, 2500);
+
     return () => {
       stopped = true;
       if (currentUnsubscribe) currentUnsubscribe();
       if (retryTimer !== null) window.clearTimeout(retryTimer);
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
       window.clearTimeout(watchdog);
     };
   }, [effectiveCollection, idField, sortField, sortDirection, enabled, applyLite, maxItems]);
