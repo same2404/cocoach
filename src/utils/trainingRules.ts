@@ -26,18 +26,6 @@ export const toIsoDate = (value: any): string => {
   return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
 };
 
-/**
- * ISO-Datum (YYYY-MM-DD) als LOKALES Datum parsen.
- * `new Date('2026-02-08')` wird von JavaScript als UTC interpretiert und kann
- * in positiven Zeitzonen zum Vortag werden. Mit 12:00 Uhr lokal ist der
- * Wochentag unabhängig von Sommer-/Winterzeit korrekt (Mo = 0 ... So = 6).
- */
-export const parseLocalIsoDate = (value: string): Date => {
-  const iso = String(value || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (!iso) return new Date(value);
-  return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 12, 0, 0, 0);
-};
-
 export const getTrainingWeekday = (value: any): number | null => {
   const iso = toIsoDate(value);
   if (!iso) return null;

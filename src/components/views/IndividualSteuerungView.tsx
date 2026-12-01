@@ -136,6 +136,43 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
   const getIndividualRecord = (playerId: string, date: string) =>
     individualRecordsByPlayerDate.get(`${playerId}|${String(date || '')}`);
 
+  // Manuelle Eingaben für "Anzahl" / "Gesamt-Einheiten" (nur während des Tippens)
+  const unitDraftsRef = React.useRef<Record<string, { count?: string; total?: string }>>({});
+  const [unitDrafts, setUnitDrafts] = React.useState<Record<string, { count?: string; total?: string }>>({});
+
+  const setUnitDraft = (playerId: string, field: 'count' | 'total', value: string | undefined) => {
+    const next = { ...unitDraftsRef.current, [playerId]: { ...unitDraftsRef.current[playerId] } };
+    if (value === undefined) delete next[playerId][field];
+    else next[playerId][field] = value;
+    if (next[playerId].count === undefined && next[playerId].total === undefined) delete next[playerId];
+    unitDraftsRef.current = next;
+    setUnitDrafts(next);
+  };
+
+  const saveUnitOverride = (playerId: string, field: 'individualUnitsCount' | 'individualUnitsTotal', raw: string) => {
+    const trimmed = raw.trim();
+    if (trimmed === '') {
+      onUpdatePlayer(playerId, field, null);
+      return;
+    }
+    const num = Number(trimmed.replace(',', '.'));
+    if (!isNaN(num)) onUpdatePlayer(playerId, field, Math.max(0, num));
+  };
+
+  // Die manuelle Überschreibung erst beim Verlassen des Feldes (oder Enter)
+  // speichern. Bei jeder Tasteneingabe zu speichern fror die automatische
+  // Summe ein – neue Einheiten wurden dann nicht mehr aufaddiert.
+  const commitUnitOverride = (
+    playerId: string,
+    field: 'individualUnitsCount' | 'individualUnitsTotal',
+    draftKey: 'count' | 'total'
+  ) => {
+    const draft = unitDraftsRef.current[playerId]?.[draftKey];
+    if (draft === undefined) return;
+    saveUnitOverride(playerId, field, draft);
+    setUnitDraft(playerId, draftKey, undefined);
+  };
+
   // Auch die normalen Textfelder erst beim Verlassen speichern. Sonst lösen
   // die einzelnen Tastendrücke mehrere Firestore-Writes aus, die in
   // unterschiedlicher Reihenfolge ankommen und ältere Zwischenstände
@@ -145,15 +182,6 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
   const recordDraftKey = (playerId: string, field: string) => `${playerId}|${selectedIndividualDate}|${field}`;
   const getRecordDisplayValue = (playerId: string, field: string, fallback: any) =>
     recordDrafts[recordDraftKey(playerId, field)] ?? (fallback ?? '');
-
-  // „Gesamteinheiten“ ist immer die Summe der sichtbaren Werte von
-  // „Erster Kontakt“ bis „Handlungsschnelligkeit“ der ausgewählten Zeile.
-  // Tippwerte werden sofort mitgezählt; gespeicherte Manual-Overrides werden
-  // bewusst ignoriert.
-  const getAutoTotal = (playerId: string, record: any): number =>
-    INDIVIDUAL_FIELDS.reduce((sum, field) =>
-      sum + parseUnitValue(getRecordDisplayValue(playerId, field.key, record?.[field.key])),
-    0);
 
   const setRecordDraft = (playerId: string, field: string, value: string) => {
     const key = recordDraftKey(playerId, field);
@@ -193,6 +221,44 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
     });
     return { green, yellow, red, total: sortedPlayers.length };
   }, [sortedPlayers, individualRecordsByPlayerDate, selectedIndividualDate]);
+
+  const countByPlayerId = React.useMemo(() => {
+    const map = new Map<string, number>();
+    individualRecordsByPlayerDate.forEach((entry: any) => {
+      const playerId = entry?.playerId;
+      if (!playerId) return;
+      map.set(playerId, (map.get(playerId) || 0) + 1);
+    });
+    return map;
+  }, [individualRecordsByPlayerDate]);
+
+  const getEntryCount = (playerId: string) => countByPlayerId.get(playerId) ?? 0;
+
+  const totalsByPlayerId = React.useMemo(() => {
+    const map = new Map<string, number>();
+    individualRecordsByPlayerDate.forEach((entry: any) => {
+      const playerId = entry?.playerId;
+      if (!playerId) return;
+
+      // Bevorzugt explizit erfasste Einheiten (auch als Text gespeichert),
+      // sonst die Summe der Einzelfelder (Erster Kontakt bis Handlungsschnelligkeit).
+      const explicitValues = [entry.units, entry.einheiten, entry.anzahl, entry.count]
+        .map(parseUnitValue)
+        .filter(v => v > 0);
+      const val = explicitValues.length > 0
+        ? explicitValues[0]
+        : [entry.ek, entry.o, entry.t, entry.p, entry.s, entry.a, entry.w, entry.hs]
+            .map(parseUnitValue)
+            .reduce((sum, v) => sum + v, 0);
+
+      // Ein Eintrag ohne erfasste Einheiten zählt 0 – früher wurde er fälschlich
+      // als 1 gezählt und die Summe damit zu hoch ausgewiesen.
+      map.set(playerId, (map.get(playerId) || 0) + val);
+    });
+    return map;
+  }, [individualRecordsByPlayerDate]);
+
+  const getTotalUnits = (playerId: string) => totalsByPlayerId.get(playerId) ?? 0;
 
   const filteredPlayers = sortedPlayers.filter(p => {
     const matchesSearch = p.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -375,7 +441,8 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
             <thead className="sticky top-0 bg-[#0A0E17] text-white z-20 border-b border-[#334155]">
               <tr>
                 <th className="p-3 border-r border-[#334155] text-center w-12 text-slate-500 font-black uppercase">Nr</th>
-                <th className="p-3 border-r border-[#334155] text-center w-32 font-black uppercase text-[#F59E0B] bg-[#1E293B]" title="Automatische Summe von Erster Kontakt bis Handlungsschnelligkeit">Gesamteinheiten</th>
+                <th className="p-3 border-r border-[#334155] text-center w-24 font-black uppercase text-cyan-400 bg-[#0F172A]" title="Bearbeitbar – automatisch gezählt, manuell überschreibbar">Anzahl ✎</th>
+                <th className="p-3 border-r border-[#334155] text-center w-32 font-black uppercase text-[#F59E0B] bg-[#1E293B]" title="Bearbeitbar – automatische Summe, manuell überschreibbar">Gesamt-Einheiten ✎</th>
                 <th className="p-3 border-r border-[#334155] text-left w-52 font-black uppercase">Spieler</th>
                 <th className="p-3 border-r border-[#334155] text-center w-16 font-black uppercase text-[#F59E0B]">Pos</th>
                 <th className="p-3 border-r border-[#334155] text-center w-40 font-black uppercase">Belastungs-Ampel</th>
@@ -403,6 +470,7 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
                       onChange={(e) => setNewPlayer({ ...newPlayer, number: e.target.value })}
                     />
                   </td>
+                  <td className="p-2 border-r border-[#334155] bg-[#0F172A]/20"></td>
                   <td className="p-2 border-r border-[#334155] bg-[#1E293B]/20"></td>
                   <td className="p-2 border-r border-[#334155]">
                     <div className="flex gap-1">
@@ -431,7 +499,7 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
                       onChange={(e) => setNewPlayer({ ...newPlayer, position: e.target.value })}
                     />
                   </td>
-                  <td colSpan={isEditing ? 15 : 14} className="p-2 border-r border-[#334155]">
+                  <td colSpan={16} className="p-2 border-r border-[#334155]">
                     <div className="flex items-center justify-between">
                       <select 
                         className="bg-[#0A0E17] text-white border border-[#334155] rounded font-bold uppercase focus:outline-none text-[10px] px-2 py-1 cursor-pointer"
@@ -465,7 +533,7 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
                 return (
                   <React.Fragment key={category}>
                     <tr className="bg-[#0A1628] text-white">
-                      <td colSpan={isEditing ? 19 : 18} className="px-4 py-2.5 font-black uppercase text-xs tracking-widest border-y border-[#334155] text-[#F59E0B] border-l-4 border-l-[#F59E0B]">
+                      <td colSpan={isEditing ? 20 : 19} className="px-4 py-2.5 font-black uppercase text-xs tracking-widest border-y border-[#334155] text-[#F59E0B] border-l-4 border-l-[#F59E0B]">
                         {category === 'player' ? '⚽ Spielerkader' : category === 'staff' ? '📋 Trainerteam' : '🛡️ Funktionäre'}
                       </td>
                     </tr>
@@ -492,7 +560,12 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
 
                       const currentAmpel = getPlayerAmpelStatus(player);
 
-                      const autoTotal = getAutoTotal(player.id, record);
+                      const manualCount = typeof player.individualUnitsCount === 'number' ? player.individualUnitsCount : null;
+                      const manualTotal = typeof player.individualUnitsTotal === 'number' ? player.individualUnitsTotal : null;
+                      const autoCount = getEntryCount(player.id);
+                      const autoTotal = getTotalUnits(player.id);
+                      const countDisplay = unitDrafts[player.id]?.count ?? String(manualCount ?? autoCount);
+                      const totalDisplay = unitDrafts[player.id]?.total ?? String(manualTotal ?? autoTotal);
 
                       const handleAmpelChange = (newAmpel: 'Grün' | 'Gelb' | 'Rot') => {
                         handleUpdateIndividualTraining(player.id, 'loadAmpel', newAmpel);
@@ -503,15 +576,79 @@ export const IndividualSteuerungView: React.FC<IndividualSteuerungViewProps> = (
                         <tr key={player.id} className="hover:bg-[#0A1628] transition-colors border-b border-[#334155] bg-[#121824] text-white">
                           <td className="p-2.5 border-r border-[#334155] text-center text-slate-500 font-mono font-bold">{pIdx + 1}</td>
                           
-                          {/* GESAMT-EINHEITEN (automatisch berechnet) */}
+                          {/* ANZAHL (bearbeitbar) */}
+                          <td className="p-2 border-r border-[#334155] text-center bg-[#0F172A]/40">
+                            <div className="flex flex-col items-center justify-center gap-0.5">
+                              <div className="flex items-center justify-center gap-1">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  inputMode="numeric"
+                                  className={`w-14 text-center px-1 py-1 rounded-md bg-[#0A0E17] text-cyan-400 border font-extrabold text-sm focus:outline-none focus:border-cyan-400 ${
+                                    manualCount !== null ? 'border-cyan-400/80' : 'border-cyan-400/40'
+                                  } ${!isEditing ? 'cursor-not-allowed opacity-80' : ''}`}
+                                  value={countDisplay}
+                                  onChange={(e) => setUnitDraft(player.id, 'count', e.target.value)}
+                                  onBlur={() => commitUnitOverride(player.id, 'individualUnitsCount', 'count')}
+                                  onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                                  disabled={!isEditing}
+                                  title={manualCount !== null
+                                    ? `Manuell gesetzt (automatisch: ${autoCount}) – ↺ stellt die automatische Zählung wieder her`
+                                    : 'Automatisch gezählt – hier direkt überschreibbar'}
+                                />
+                                {isEditing && manualCount !== null && (
+                                  <button
+                                    type="button"
+                                    onMouseDown={() => setUnitDraft(player.id, 'count', undefined)}
+                                    onClick={() => onUpdatePlayer(player.id, 'individualUnitsCount', null)}
+                                    className="text-slate-500 hover:text-white text-xs cursor-pointer"
+                                    title="Automatische Zählung wiederherstellen"
+                                  >
+                                    ↺
+                                  </button>
+                                )}
+                              </div>
+                              {manualCount !== null && manualCount !== autoCount && (
+                                <span className="text-[8px] font-black uppercase text-cyan-400" title="Automatisch gezählte Anzahl">auto {autoCount}</span>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* GESAMT-EINHEITEN (bearbeitbar) */}
                           <td className="p-2 border-r border-[#334155] text-center bg-[#1E293B]/40">
                             <div className="flex flex-col items-center justify-center gap-0.5">
-                              <span
-                                className="w-16 text-center px-1 py-1 rounded-md bg-[#0A0E17] text-amber-400 border border-amber-400/60 font-extrabold text-sm"
-                                title="Summe von Erster Kontakt bis Handlungsschnelligkeit"
-                              >
-                                {autoTotal}
-                              </span>
+                              <div className="flex items-center justify-center gap-1">
+                                <input
+                                  type="number"
+                                  min={0}
+                                  inputMode="numeric"
+                                  className={`w-16 text-center px-1 py-1 rounded-md bg-[#0A0E17] text-amber-400 border font-extrabold text-sm focus:outline-none focus:border-amber-400 ${
+                                    manualTotal !== null ? 'border-amber-400/90' : 'border-amber-400/60'
+                                  } ${!isEditing ? 'cursor-not-allowed opacity-80' : ''}`}
+                                  value={totalDisplay}
+                                  onChange={(e) => setUnitDraft(player.id, 'total', e.target.value)}
+                                  onBlur={() => commitUnitOverride(player.id, 'individualUnitsTotal', 'total')}
+                                  onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                                  disabled={!isEditing}
+                                  title={manualTotal !== null
+                                    ? `Manuell gesetzt (automatische Summe: ${autoTotal}) – ↺ stellt die automatische Summe wieder her`
+                                    : 'Summe aller erfassten Individualtraining-Einheiten – hier direkt überschreibbar'}
+                                />
+                                {isEditing && manualTotal !== null && (
+                                  <button
+                                    type="button"
+                                    onMouseDown={() => setUnitDraft(player.id, 'total', undefined)}
+                                    onClick={() => onUpdatePlayer(player.id, 'individualUnitsTotal', null)}
+                                    className="text-slate-500 hover:text-white text-xs cursor-pointer"
+                                    title="Automatische Summe wiederherstellen"
+                                  >
+                                    ↺
+                                  </button>
+                                )}
+                              </div>
+                              {manualTotal !== null && manualTotal !== autoTotal && (
+                                <span className="text-[8px] font-black uppercase text-amber-400" title="Automatisch kumulierte Summe">auto {autoTotal}</span>
+                              )}
                             </div>
                           </td>
 

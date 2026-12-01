@@ -9,7 +9,6 @@ import {
   getTrainingWeekday,
   hasConcreteTrainingContent,
   isBlockedTrainingWeekday,
-  parseLocalIsoDate,
   toIsoDate
 } from '../../utils/trainingRules';
 import { useLiteCollectionSync } from '../../hooks/useLiteCollectionSync';
@@ -1001,20 +1000,6 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   type TagesPlan = { weekday: string; stufe: number; dauer: string; schwerpunkt: string; inhalt: string; uhrzeit?: string };
   type WochenPlan = { tage: TagesPlan[] };
 
-  // Montag = 0 … Sonntag = 6. Die Zielwoche beginnt immer am Montag; ein
-  // Wochentag wird über seinen Namen und nicht über die Array-Position
-  // bestimmt. So kann kein Tag in die Folgewoche rutschen.
-  const WOCHENTAG_INDEX: Record<string, number> = {
-    Montag: 0, Dienstag: 1, Mittwoch: 2, Donnerstag: 3,
-    Freitag: 4, Samstag: 5, Sonntag: 6
-  };
-  const weekdayIndexForTag = (tag: TagesPlan, fallback: number): number => {
-    const name = String(tag?.weekday || '').trim();
-    return Object.prototype.hasOwnProperty.call(WOCHENTAG_INDEX, name)
-      ? WOCHENTAG_INDEX[name]
-      : fallback;
-  };
-
   const WOCHENPLAENNE: Record<'friday' | 'saturday' | 'sunday', WochenPlan[]> = {
     friday: [
       { tage: [
@@ -1154,18 +1139,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     KW_LABELS.push(`KW ${String(kw).padStart(2, '0')} · ${monday.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}–${sunday.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`);
   }
   // Aktuelle Kalenderwoche (KW) automatisch ermitteln → Plan fokussiert darauf.
-  // Die Zuordnung läuft über lokale ISO-Daten, nicht über Millisekunden:
-  // `YEAR_START` liegt auf 12:00 Uhr, der Montag früher auf 00:00 Uhr, und
-  // zwischen zwei Montagen liegen bei Sommer-/Winterzeit nicht immer exakt
-  // 7 × 24 Stunden. Sonst rutscht die aktuelle Woche um einen Tag/eine Woche ab.
-  const todayMondayIso = (() => {
+  const todayMonday = (() => {
     const t = new Date();
-    t.setHours(12, 0, 0, 0);
+    t.setHours(0, 0, 0, 0);
     t.setDate(t.getDate() - (t.getDay() + 6) % 7);
-    return toIsoDate(t);
+    return t.getTime();
   })();
-  const weekIdxByDate = KW_START_DATES.indexOf(todayMondayIso);
-  const currentWeekIdx = weekIdxByDate >= 0 ? weekIdxByDate : 0;
+  const currentWeekIdx = Math.max(0, Math.min(KW_START_DATES.length - 1, Math.floor((todayMonday - new Date(YEAR_START).getTime()) / (7 * 86400000))));
   const loadIdx = (key: string, fallback: number): number => {
     try {
       const v = localStorage.getItem(key);
@@ -1306,10 +1286,9 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   // Einheit anpassen — setzt Datum, Wochentag, Ort, Stufe, Intensität, Schwerpunkt, Dauer
   const applyPlanToCurrentSession = async (tag: TagesPlan, dayIndex: number) => {
     if (!localSession) return;
-    const targetDayIndex = weekdayIndexForTag(tag, dayIndex);
-    const dateBase = parseLocalIsoDate(KW_START_DATES[weekIndex] || KW_START_DATES[0]);
-    dateBase.setDate(dateBase.getDate() + targetDayIndex);
-    const dateStr = toIsoDate(dateBase);
+    const dateBase = new Date(KW_START_DATES[weekIndex] || KW_START_DATES[0]);
+    dateBase.setDate(dateBase.getDate() + dayIndex);
+    const dateStr = dateBase.toISOString().split('T')[0];
     const saved = await upsertForDate(dateStr, tag, true);
     if (saved) {
       if (!isBlockedTrainingWeekday(dateStr)) unmarkDatesDeleted([dateStr]);
@@ -1499,16 +1478,14 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
 
   // Woche synchronisieren (nur exaktes Datum: bestehende Einheiten anreichern, fehlende neu anlegen)
   const syncFullWeek = (plan: WochenPlan) => {
-    const wkBase = parseLocalIsoDate(KW_START_DATES[weekIndex % KW_START_DATES.length] || KW_START_DATES[0]);
-    const handledDates = new Set<string>();
+    const wkBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || KW_START_DATES[0]);
+    wkBase.setHours(0, 0, 0, 0);
     let synced = 0;
-    plan.tage.forEach((tag, arrayIndex) => {
+    plan.tage.forEach((tag, dayIndex) => {
       if (tag.stufe === 0) return;
       const targetDate = new Date(wkBase);
-      targetDate.setDate(wkBase.getDate() + weekdayIndexForTag(tag, arrayIndex));
-      const targetIso = toIsoDate(targetDate);
-      if (!targetIso || handledDates.has(targetIso)) return;
-      handledDates.add(targetIso);
+      targetDate.setDate(wkBase.getDate() + dayIndex);
+      const targetIso = targetDate.toISOString().split('T')[0];
       // Sonntag/Mittwoch werden grundsätzlich nicht (neu) angelegt.
       if (isBlockedTrainingWeekday(targetIso)) return;
       // Bewusster Eingriff des Trainers: gelöschte Termine hier wieder aktivieren.
@@ -1676,10 +1653,10 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   // Einzelnen Block-Tag in die konkrete Session übernehmen (eigenes Datum, eigene ID!)
   const applyBlockDayToSession = async (wIdx: number, tag: TagesPlan, dayIndex: number) => {
     if (!localSession) return;
-    const wkBase = parseLocalIsoDate(KW_START_DATES[(blockStartWeek + wIdx) % KW_START_DATES.length] || KW_START_DATES[0]);
+    const wkBase = new Date(KW_START_DATES[(blockStartWeek + wIdx) % KW_START_DATES.length] || KW_START_DATES[0]);
     const dateStr = new Date(wkBase);
-    dateStr.setDate(wkBase.getDate() + weekdayIndexForTag(tag, dayIndex));
-    const iso = toIsoDate(dateStr);
+    dateStr.setDate(wkBase.getDate() + dayIndex);
+    const iso = dateStr.toISOString().split('T')[0];
     const saved = await upsertForDate(iso, tag, true);
     if (saved) {
       if (!isBlockedTrainingWeekday(iso)) unmarkDatesDeleted([iso]);
@@ -1700,15 +1677,12 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     for (let w = 0; w < count; w++) {
       const plan = blockPlans[w];
       if (!plan) continue;
-      const wkBase = parseLocalIsoDate(KW_START_DATES[(firstWeek + w) % KW_START_DATES.length] || KW_START_DATES[0]);
-      const handledDates = new Set<string>();
-      plan.tage.forEach((tag, arrayIndex) => {
+      const wkBase = new Date(KW_START_DATES[(firstWeek + w) % KW_START_DATES.length] || KW_START_DATES[0]);
+      plan.tage.forEach((tag, dayIndex) => {
         if (tag.stufe === 0) return;
         const dateStr = new Date(wkBase);
-        dateStr.setDate(wkBase.getDate() + weekdayIndexForTag(tag, arrayIndex));
-        const iso = toIsoDate(dateStr);
-        if (!iso || handledDates.has(iso)) return;
-        handledDates.add(iso);
+        dateStr.setDate(wkBase.getDate() + dayIndex);
+        const iso = dateStr.toISOString().split('T')[0];
         if (isBlockedTrainingWeekday(iso)) return;
         const existing = sessions.find((s: any) => toIsoDate(s.date) === iso);
         unmarkDatesDeleted([iso]);
@@ -1842,7 +1816,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       const res = await apiFetch('/api/training-plan/generate', {
         method: 'POST',
         body: JSON.stringify({
-          datum: toIsoDate(today),
+          datum: today.toISOString().split('T')[0],
           wochentag: today.toLocaleDateString('de-DE', { weekday: 'long' }),
           ...kiInputs,
           team: activeClub.name,
@@ -1855,7 +1829,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
         const plan = data.plan;
         const newSession: TrainingSession = {
           id: Date.now().toString(),
-          date: toIsoDate(today),
+          date: today.toISOString().split('T')[0],
           weekday: plan.metadaten?.wochentag || today.toLocaleDateString('de-DE', { weekday: 'long' }),
           group: activeClub.name,
           load: plan.metadaten?.belastung || kiInputs.belastung,
@@ -2300,18 +2274,15 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const healCurrentWeek = async (showFeedback = false): Promise<number> => {
     const template = currentWeekPlans[templateIndexForWeek(currentWeekIdx)] || currentWeekPlans[0];
     if (!template?.tage?.length) return 0;
-    const wkBase = parseLocalIsoDate(KW_START_DATES[currentWeekIdx % KW_START_DATES.length] || KW_START_DATES[0]);
-    const handledDates = new Set<string>();
+    const wkBase = new Date(KW_START_DATES[currentWeekIdx % KW_START_DATES.length] || KW_START_DATES[0]);
+    wkBase.setHours(0, 0, 0, 0);
     let created = 0;
     let errors = 0;
-    for (let arrayIndex = 0; arrayIndex < template.tage.length; arrayIndex++) {
-      const tag = template.tage[arrayIndex];
+    for (const tag of template.tage) {
       if (tag.stufe === 0) continue;
       const d = new Date(wkBase);
-      d.setDate(wkBase.getDate() + weekdayIndexForTag(tag, arrayIndex));
-      const iso = toIsoDate(d);
-      if (!iso || handledDates.has(iso)) continue;
-      handledDates.add(iso);
+      d.setDate(wkBase.getDate() + template.tage.indexOf(tag));
+      const iso = d.toISOString().split('T')[0];
       if (isBlockedTrainingWeekday(iso)) continue;
       if (!sessions.some((s: any) => toIsoDate(s.date) === iso)) {
         try {
@@ -2738,7 +2709,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       
       const newSession: TrainingSession = {
         id: Date.now().toString(),
-        date: toIsoDate(today),
+        date: today.toISOString().split('T')[0],
         weekday: today.toLocaleDateString('de-DE', { weekday: 'long' }),
         group: 'FC Auggen',
         load: '40–50 %',
@@ -2798,7 +2769,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
 
     const newSessions: TrainingSession[] = [];
     while (current <= endDate && guard < 1200) { guard++;
-      const dateStr = toIsoDate(current);
+      const dateStr = current.toISOString().split('T')[0];
       if (isBlockedTrainingWeekday(dateStr)) {
         current.setDate(current.getDate() + 1);
         continue;
@@ -2869,7 +2840,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
 
     // Create the single session for 06.07.2026
     const startDate = new Date('2026-07-06');
-    const dateStr = toIsoDate(startDate);
+    const dateStr = startDate.toISOString().split('T')[0];
     const weekday = startDate.toLocaleDateString('de-DE', { weekday: 'long' });
 
     const newSession: TrainingSession = {
@@ -3751,7 +3722,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
 
   const renderAllSessionsColumn = (containerClass = 'flex-1 overflow-y-auto custom-scrollbar print:overflow-visible print:h-auto') => {
     const sortedSessions = [...sessions].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-    const todayStr = toIsoDate(new Date());
+    const todayStr = new Date().toISOString().split('T')[0];
     return (
       <div className="flex flex-col h-full min-h-0">
         <div className="bg-[#7C3AED] text-white p-2 shrink-0 flex justify-between items-center border-b-2 border-black">
@@ -3760,16 +3731,14 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
         </div>
         {(() => {
           const template = currentWeekPlans[templateIndexForWeek(currentWeekIdx)] || currentWeekPlans[0];
-          const wkBase = parseLocalIsoDate(KW_START_DATES[currentWeekIdx % KW_START_DATES.length] || KW_START_DATES[0]);
-          const handledDates = new Set<string>();
+          const wkBase = new Date(KW_START_DATES[currentWeekIdx % KW_START_DATES.length] || KW_START_DATES[0]);
+          wkBase.setHours(0, 0, 0, 0);
           const missing = (template?.tage || []).map((tag, i) => {
             if (tag.stufe === 0) return null;
             const d = new Date(wkBase);
-            d.setDate(wkBase.getDate() + weekdayIndexForTag(tag, i));
-            const iso = toIsoDate(d);
-            if (!iso || handledDates.has(iso)) return null;
-            handledDates.add(iso);
-            return sessions.some((s: any) => toIsoDate(s.date) === iso) ? null : { iso, weekday: tag.weekday };
+            d.setDate(wkBase.getDate() + i);
+            const iso = d.toISOString().split('T')[0];
+            return sessions.some((s: any) => s.date === iso) ? null : { iso, weekday: tag.weekday };
           }).filter(Boolean) as { iso: string; weekday: string }[];
           if (missing.length === 0) return null;
           return (
@@ -4361,7 +4330,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
             <div className="px-2.5 py-1.5 space-y-2">
               {blockPlans.map((plan, wIdx) => {
                 const theme = BLOCK_THEMES[wIdx] || BLOCK_THEMES[BLOCK_THEMES.length - 1];
-                const wkBase = parseLocalIsoDate(KW_START_DATES[(blockStartWeek + wIdx) % KW_START_DATES.length] || KW_START_DATES[0]);
+                const wkBase = new Date(KW_START_DATES[(blockStartWeek + wIdx) % KW_START_DATES.length] || KW_START_DATES[0]);
                 const wkLabel = KW_LABELS[(blockStartWeek + wIdx) % KW_LABELS.length] || '';
                 const weekRealMatches = matchesWithinWeek(KW_START_DATES[(blockStartWeek + wIdx) % KW_START_DATES.length] || KW_START_DATES[0], allMatchesSorted);
                 return (
@@ -4381,7 +4350,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                         const stufe = BELASTUNGS_STUFEN[tag.stufe];
                         const cellFarbe = tag.stufe === 0 ? '#64748b' : (stufe?.farbe || '#94a3b8');
                         const d = new Date(wkBase);
-                        d.setDate(wkBase.getDate() + weekdayIndexForTag(tag, dayIndex));
+                        d.setDate(wkBase.getDate() + dayIndex);
                         const dateStr = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
                         return (
                           <div key={dayIndex} className="flex items-center gap-1 rounded-md border border-slate-200 pl-1.5 pr-1 py-1" style={{ borderLeft: `3px solid ${cellFarbe}`, backgroundColor: tag.stufe === 0 ? '#e2e8f0' : `${cellFarbe}1A` }}>
@@ -4455,8 +4424,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
             <div className="flex flex-wrap gap-1.5 items-stretch">
               {weekDays.map((tag, i) => {
                 const stufe = BELASTUNGS_STUFEN[tag.stufe];
-const dateBase = parseLocalIsoDate(KW_START_DATES[weekIndex % KW_START_DATES.length] || KW_START_DATES[0]);
-                dateBase.setDate(dateBase.getDate() + weekdayIndexForTag(tag, i));
+const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || KW_START_DATES[0]);
+                dateBase.setDate(dateBase.getDate() + i);
                 const dateStr = dateBase.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
                 return (
                   <div key={i} className="flex items-center gap-1 rounded-md border border-slate-200 pl-1.5 pr-1 py-1" style={{ borderLeft: `3px solid ${tag.stufe === 0 ? '#64748b' : stufe?.farbe || '#94a3b8'}`, backgroundColor: tag.stufe === 0 ? '#e2e8f0' : `${tag.stufe === 0 ? '#64748b' : stufe?.farbe || '#94a3b8'}1A` }}>
