@@ -13,9 +13,19 @@ const app = initializeApp(firebaseConfig);
 const TARGET_DATABASE_ID = firebaseConfig.firestoreDatabaseId || '';
 
 let dbInstance;
+// WICHTIG (Lade-Hänger): In manchen Netzen/Proxys bricht der Streaming-Kanal
+// (WebChannel) der Firestore-Listener dauerhaft ab. Schreibvorgänge kommen an,
+// Lese-Listener und getDocs erhalten aber NIE Daten -> App bleibt leer, obwohl
+// die Datenbank erreichbar ist. Long-Polling ist der robuste Standard-Transport
+// und verhindert genau dieses "Listener antwortet nicht"-Verhalten.
+const FIRESTORE_OPTIONS = {
+  experimentalForceLongPolling: true,
+  experimentalAutoDetectLongPolling: false,
+} as const;
+
 try {
   // Versuche, Firestore direkt mit der richtigen Datenbank-ID zu initialisieren
-  dbInstance = initializeFirestore(app, {}, TARGET_DATABASE_ID);
+  dbInstance = initializeFirestore(app, FIRESTORE_OPTIONS, TARGET_DATABASE_ID);
 } catch (e) {
   // Falls bereits initialisiert, hole die bestehende Instanz für diese ID
   dbInstance = getFirestore(app, TARGET_DATABASE_ID);
