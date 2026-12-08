@@ -64,3 +64,47 @@ export function getMeasuredTopSpeed(player: any): MeasuredTopSpeed {
 
   return best;
 }
+
+export interface MedianTopSpeed {
+  value: number | null;
+  sessions: number;
+}
+
+/**
+ * Median der Session-Maximalwerte über alle Tracker-Sessions des Spielers.
+ *
+ * Warum Median statt Maximum: Der höchste Einzelwert über 10–55 Sessions
+ * landet bei fast jedem Spieler an derselben Obergrenze (~32,5 km/h) und
+ * verwischt dadurch die echten positionsspezifischen Unterschiede (z. B.
+ * Torhüter vs. Stürmer). Der Median beschreibt die typische Session-Spitze
+ * und ist robuster gegen einzelne Ausreißer.
+ *
+ * Bewusst nur session.maxGeschwindigkeitKmh / maxSpeedKmh: einzelne
+ * GPS-Punkte sind Momentanwerte und würden den „Top"-Wert nach unten ziehen.
+ */
+export function getMedianTopSpeed(player: any): MedianTopSpeed {
+  const playerId = String(player?.id ?? player?._docId ?? '');
+  const history = Array.isArray(player?.trackerHistory) ? player.trackerHistory : [];
+  const values: number[] = [];
+
+  for (const session of history) {
+    if (!session) continue;
+
+    // Nur Einträge, die eindeutig diesem Spieler gehören.
+    const ownerId = String(session.spielerId ?? session.playerId ?? '');
+    if (ownerId && playerId && ownerId !== playerId) continue;
+
+    const sessionMax = toFiniteSpeed(session.maxGeschwindigkeitKmh ?? session.maxSpeedKmh);
+    if (sessionMax !== null) values.push(sessionMax);
+  }
+
+  if (values.length === 0) return { value: null, sessions: 0 };
+
+  values.sort((a, b) => a - b);
+  const mid = Math.floor(values.length / 2);
+  const median = values.length % 2 === 0
+    ? (values[mid - 1] + values[mid]) / 2
+    : values[mid];
+
+  return { value: median, sessions: values.length };
+}

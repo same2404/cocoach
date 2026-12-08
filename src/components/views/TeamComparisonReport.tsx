@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Users, TrendingUp, Activity, Timer, Zap, Shield, Printer, CheckCircle2 } from 'lucide-react';
-import { getMeasuredTopSpeed } from '../../utils/trackerSpeed';
+import { getMedianTopSpeed } from '../../utils/trackerSpeed';
 
 /**
  * Mannschaftsvergleich – rein lesende Auswertung.
@@ -107,7 +107,11 @@ export const TeamComparisonReport: React.FC<TeamComparisonReportProps> = ({
 
       // Top Speed kommt ausschließlich aus den echten Tracker-Sessions
       // dieses Spielers – nicht aus Berichten, Defaults oder Teamwerten.
-      const measuredTopSpeed = getMeasuredTopSpeed(player);
+      // Median statt Maximum: der einmalige Bestwert über viele Sessions
+      // klebt bei fast allen an derselben Geräte-Obergrenze (~32,5 km/h) und
+      // verfälscht den Vergleich (Torwart ≈ Stürmer). Der Median zeigt die
+      // typische Session-Spitze und trennt die Positionen realistisch.
+      const medianTopSpeed = getMedianTopSpeed(player);
 
       return {
         id: player.id,
@@ -122,7 +126,7 @@ export const TeamComparisonReport: React.FC<TeamComparisonReportProps> = ({
           ownReports.map((report) => toNumber(report.metrics.highSpeedDistanceMeters))
         ),
         sprints: average(ownReports.map((report) => toNumber(report.metrics.sprintCount))),
-        topSpeed: measuredTopSpeed.value,
+        topSpeed: medianTopSpeed.value,
       };
     });
 
@@ -157,7 +161,7 @@ export const TeamComparisonReport: React.FC<TeamComparisonReportProps> = ({
     { key: 'intensity', label: 'Ø m/min', icon: <Timer size={12} /> },
     { key: 'highSpeed', label: 'Ø High-Speed', icon: <Zap size={12} /> },
     { key: 'sprints', label: 'Ø Sprints', icon: <Zap size={12} /> },
-    { key: 'topSpeed', label: 'Top km/h', icon: <Activity size={12} /> },
+    { key: 'topSpeed', label: 'Top km/h (Median)', icon: <Activity size={12} /> },
   ];
 
   /**
@@ -275,9 +279,9 @@ ${styles}
             <Users size={18} className="text-[#06B6D4]" /> Datenvergleich im Kader
           </h2>
           <p className="text-xs text-[#94A3B8] mt-1">
-            Sortierung per Klick auf eine Spalte. „Top km/h“ ist der höchste gemessene
-            Einzelwert aus den Tracker-Sessions des Spielers; alle anderen Werte sind
-            Durchschnitte je Spieler. Ohne Messwert erscheint „–“.
+            Sortierung per Klick auf eine Spalte. „Top km/h (Median)“ ist der Median der
+            Session-Maximalwerte aus den Tracker-Sessions des Spielers; alle anderen Werte
+            sind Durchschnitte je Spieler. Ohne Messwert erscheint „–“.
           </p>
         </div>
         <div className="flex items-center gap-3">
