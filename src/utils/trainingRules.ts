@@ -2,8 +2,8 @@
 // Sonntag und Mittwoch sind gesperrt; die "letzte reguläre Trainingseinheit"
 // ist die Quelle für die Kaderübernahme bei neuen Einheiten.
 
-/** 0 = Sonntag, 3 = Mittwoch. */
-export const BLOCKED_TRAINING_WEEKDAYS = [0, 3] as const;
+/** 0 = Sonntag, 1 = Montag, 3 = Mittwoch. */
+export const BLOCKED_TRAINING_WEEKDAYS = [0, 1, 3] as const;
 
 /** Datum (YYYY-MM-DD, DD.MM.YYYY oder Date) sicher auf ISO normalisieren. */
 export const toIsoDate = (value: any): string => {
@@ -36,7 +36,7 @@ export const getTrainingWeekday = (value: any): number | null => {
 /** Sonntag (0) und Mittwoch (3) dürfen keine Trainingseinheit sein. */
 export const isBlockedTrainingWeekday = (value: any): boolean => {
   const weekday = getTrainingWeekday(value);
-  return weekday === 0 || weekday === 3;
+  return weekday !== null && (BLOCKED_TRAINING_WEEKDAYS as readonly number[]).includes(weekday);
 };
 
 const PLATZHALTER_INHALTE = ['Aktivierung', 'Hauptteil', 'SP Hauptteil 2', 'Schluss', '—'];
