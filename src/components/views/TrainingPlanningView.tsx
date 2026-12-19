@@ -3563,6 +3563,30 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     setTimeout(() => setNotification(null), 2000);
   };
 
+  // Bilder liegen teils zusaetzlich in der Sammlung 'training_session_images'.
+  // Der Lazy-Load weiter oben mischt diese Docs wieder in die Session. Deshalb
+  // muss ein geloeschtes Bild auch dort entfernt werden, sonst kommt es zurueck.
+  const deleteStoredImage = (field: string, image: string, idx?: number) => {
+    if (!localSession?.id || !image) return;
+    const sessionId = localSession.id;
+    void (async () => {
+      try {
+        const snap = await getDocs(query(
+          collection(db, 'training_session_images'),
+          where('sessionId', '==', sessionId),
+          where('field', '==', field)
+        ));
+        const matches = snap.docs.filter(d => d.data()?.image === image);
+        const target = (idx !== undefined
+          ? matches.find(d => Number(d.data()?.index) === idx)
+          : undefined) || matches[0];
+        if (target) await deleteDoc(target.ref);
+      } catch (e) {
+        console.warn('Bild-Eintrag konnte nicht geloescht werden', e);
+      }
+    })();
+  };
+
   const updatePlayerStatus = (index: number, status: any) => {
     if (localSession && localSession.players) {
       pushUndoState();
@@ -5047,6 +5071,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                                 updateContent('warmupImages' as any, imgs as any);
                               }}
                               onDelete={() => {
+                                deleteStoredImage('warmupImages', img, idx);
                                 const imgs = [...(localSession.content.warmupImages || [])];
                                 imgs.splice(idx, 1);
                                 updateContent('warmupImages' as any, imgs as any);
@@ -5110,6 +5135,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                                 updateContent('main1Images' as any, imgs as any);
                               }}
                               onDelete={() => {
+                                deleteStoredImage('main1Images', img, idx);
                                 const imgs = [...(localSession.content.main1Images || [])];
                                 imgs.splice(idx, 1);
                                 updateContent('main1Images' as any, imgs as any);
@@ -5173,6 +5199,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                                 updateContent('main2Images' as any, imgs as any);
                               }}
                               onDelete={() => {
+                                deleteStoredImage('main2Images', img, idx);
                                 const imgs = [...(localSession.content.main2Images || [])];
                                 imgs.splice(idx, 1);
                                 updateContent('main2Images' as any, imgs as any);
@@ -5236,6 +5263,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                                 updateContent('closingImages' as any, imgs as any);
                               }}
                               onDelete={() => {
+                                deleteStoredImage('closingImages', img, idx);
                                 const imgs = [...(localSession.content.closingImages || [])];
                                 imgs.splice(idx, 1);
                                 updateContent('closingImages' as any, imgs as any);
@@ -5295,6 +5323,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                           updateField('importantInfoImages', imgs);
                         }}
                         onDelete={() => {
+                          deleteStoredImage('importantInfoImages', img, idx);
                           const imgs = (localSession.importantInfoImages || []).filter((_, i) => i !== idx);
                           updateField('importantInfoImages', imgs);
                         }}
@@ -5342,6 +5371,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                           updateField('remarksImages', imgs);
                         }}
                         onDelete={() => {
+                          deleteStoredImage('remarksImages', img, idx);
                           const imgs = (localSession.remarksImages || []).filter((_, i) => i !== idx);
                           updateField('remarksImages', imgs);
                         }}
