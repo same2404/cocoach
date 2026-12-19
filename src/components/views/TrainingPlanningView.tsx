@@ -3533,10 +3533,41 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     });
   };
 
+  // Neue Bilder auch in 'training_session_images' ablegen. Der Lazy-Load oben
+  // ersetzt die Bild-Arrays der Session durch diese Docs; ohne diesen Eintrag
+  // verschwindet ein neu hinzugefuegtes Bild beim naechsten Laden wieder.
+  const storeAddedImages = (field: string, images: string[], startIndex: number) => {
+    if (!localSession?.id) return;
+    const sessionId = localSession.id;
+    void (async () => {
+      try {
+        for (let i = 0; i < images.length; i++) {
+          await setDoc(doc(collection(db, 'training_session_images')), {
+            sessionId,
+            field,
+            index: startIndex + i,
+            image: images[i]
+          });
+        }
+      } catch (e) {
+        console.warn('Neue Bilder konnten nicht gespeichert werden', e);
+      }
+    })();
+  };
+
   const processImagesForSession = (images: string[] | string, targetSlot?: keyof TrainingSession['content']) => {
     if (!localSession) return;
     pushUndoState();
     const imageList = Array.isArray(images) ? images : [images];
+
+    const imageFields = ['warmupImages', 'main1Images', 'main2Images', 'closingImages'];
+    const slot = String(targetSlot || 'warmupImages');
+    if (imageFields.includes(slot)) {
+      const currentList = Array.isArray((localSession.content as any)[slot])
+        ? (localSession.content as any)[slot] as string[]
+        : [];
+      storeAddedImages(slot, imageList, currentList.length);
+    }
     
     setLocalSession(prev => {
       if (!prev) return null;
@@ -5081,14 +5112,12 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                               className="w-32 h-full flex-shrink-0 print-img-full"
                             />
                           ))}
-                          {isEditing && (
-                            <ImageUpload 
-                              onUpload={(data) => processImagesForSession(data, 'warmupImages' as any)}
-                              isEditing={true}
-                              label="+"
-                              className="w-12 h-full flex-shrink-0"
-                            />
-                          )}
+                          <ImageUpload 
+                            onUpload={(data) => processImagesForSession(data, 'warmupImages' as any)}
+                            isEditing={true}
+                            label="+"
+                            className="w-12 h-full flex-shrink-0"
+                          />
                         </div>
                       </div>
                     </div>
@@ -5145,14 +5174,12 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                               className="w-32 h-full flex-shrink-0 print-img-full"
                             />
                           ))}
-                          {isEditing && (
-                            <ImageUpload 
-                              onUpload={(data) => processImagesForSession(data, 'main1Images' as any)}
-                              isEditing={true}
-                              label="+"
-                              className="w-12 h-full flex-shrink-0"
-                            />
-                          )}
+                          <ImageUpload 
+                            onUpload={(data) => processImagesForSession(data, 'main1Images' as any)}
+                            isEditing={true}
+                            label="+"
+                            className="w-12 h-full flex-shrink-0"
+                          />
                         </div>
                       </div>
                     </div>
@@ -5209,14 +5236,12 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                               className="w-32 h-full flex-shrink-0 print-img-full"
                             />
                           ))}
-                          {isEditing && (
-                            <ImageUpload 
-                              onUpload={(data) => processImagesForSession(data, 'main2Images' as any)}
-                              isEditing={true}
-                              label="+"
-                              className="w-12 h-full flex-shrink-0"
-                            />
-                          )}
+                          <ImageUpload 
+                            onUpload={(data) => processImagesForSession(data, 'main2Images' as any)}
+                            isEditing={true}
+                            label="+"
+                            className="w-12 h-full flex-shrink-0"
+                          />
                         </div>
                       </div>
                     </div>
@@ -5273,14 +5298,12 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                               className="w-32 h-full flex-shrink-0 print-img-full"
                             />
                           ))}
-                          {isEditing && (
-                            <ImageUpload 
-                              onUpload={(data) => processImagesForSession(data, 'closingImages' as any)}
-                              isEditing={true}
-                              label="+"
-                              className="w-12 h-full flex-shrink-0"
-                            />
-                          )}
+                          <ImageUpload 
+                            onUpload={(data) => processImagesForSession(data, 'closingImages' as any)}
+                            isEditing={true}
+                            label="+"
+                            className="w-12 h-full flex-shrink-0"
+                          />
                         </div>
                       </div>
                     </div>
@@ -5332,17 +5355,15 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                         className="w-24 h-24 flex-shrink-0 bg-white print:w-32 print:h-32 print:m-1"
                       />
                     ))}
-                    {isEditing && (
-                      <ImageUpload 
-                        onUpload={(data) => {
-                          const newImgs = [...(localSession.importantInfoImages || []), ...(Array.isArray(data) ? data : [data])];
-                          updateField('importantInfoImages', newImgs);
-                        }}
-                        isEditing={true}
-                        label="+"
-                        className="w-10 h-24 flex-shrink-0"
-                      />
-                    )}
+                    <ImageUpload 
+                      onUpload={(data) => {
+                        const newImgs = [...(localSession.importantInfoImages || []), ...(Array.isArray(data) ? data : [data])];
+                        updateField('importantInfoImages', newImgs);
+                      }}
+                      isEditing={true}
+                      label="+"
+                      className="w-10 h-24 flex-shrink-0"
+                    />
                   </div>
                 </div>
                 <div className="space-y-2 print:avoid-break">
@@ -5380,17 +5401,15 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                         className="w-24 h-24 flex-shrink-0 bg-white print:w-32 print:h-32 print:m-1"
                       />
                     ))}
-                    {isEditing && (
-                      <ImageUpload 
-                        onUpload={(data) => {
-                          const newImgs = [...(localSession.remarksImages || []), ...(Array.isArray(data) ? data : [data])];
-                          updateField('remarksImages', newImgs);
-                        }}
-                        isEditing={true}
-                        label="+"
-                        className="w-10 h-24 flex-shrink-0"
-                      />
-                    )}
+                    <ImageUpload 
+                      onUpload={(data) => {
+                        const newImgs = [...(localSession.remarksImages || []), ...(Array.isArray(data) ? data : [data])];
+                        updateField('remarksImages', newImgs);
+                      }}
+                      isEditing={true}
+                      label="+"
+                      className="w-10 h-24 flex-shrink-0"
+                    />
                   </div>
                 </div>
 
