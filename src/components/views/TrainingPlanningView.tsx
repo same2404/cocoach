@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+﻿import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { flushSync } from 'react-dom';
 import { ensurePrintHardening, hidePrintOverlays } from '../../lib/printHardening';
 import { useSyncedState } from '../../hooks/useSyncedState';
@@ -93,10 +93,10 @@ interface TrainingPlanningViewProps {
 }
 
 const STOPWORDS = new Set([
-  'der', 'die', 'das', 'und', 'mit', 'ein', 'eine', 'einen', 'einem', 'einer', 'für', 'auf', 'von', 'zum', 'zur',
+  'der', 'die', 'das', 'und', 'mit', 'ein', 'eine', 'einen', 'einem', 'einer', 'fÃ¼r', 'auf', 'von', 'zum', 'zur',
   'den', 'dem', 'des', 'im', 'am', 'an', 'in', 'ist', 'sind', 'werden', 'wird', 'nicht', 'kein', 'keine', 'keinen',
-  'als', 'bei', 'nach', 'aus', 'über', 'unter', 'durch', 'auch', 'oder', 'bitte', 'doch', 'noch', 'nur', 'man', 'wie',
-  'was', 'sich', 'haben', 'hat', 'sein', 'waren', 'wäre', 'wurden', 'diese', 'dieser', 'dieses', 'ohne', 'gegen', 'vom',
+  'als', 'bei', 'nach', 'aus', 'Ã¼ber', 'unter', 'durch', 'auch', 'oder', 'bitte', 'doch', 'noch', 'nur', 'man', 'wie',
+  'was', 'sich', 'haben', 'hat', 'sein', 'waren', 'wÃ¤re', 'wurden', 'diese', 'dieser', 'dieses', 'ohne', 'gegen', 'vom',
   'beim', 'dazu', 'davor', 'danach', 'hier', 'dort', 'mehr', 'ohne', 'ihr', 'ihre', 'seiner', 'ihnen', 'dann', 'diese',
   'spieler', 'training', 'trainer', 'min', 'minuten', 'minute', 'sek', 'sekunden', 'team', 'gruppe', 'ball'
 ]);
@@ -104,7 +104,7 @@ const STOPWORDS = new Set([
 const tokenize = (text: string): string[] => {
   return (text || '')
     .toLowerCase()
-    .replace(/[^a-zäöüß0-9 ]/g, ' ')
+    .replace(/[^a-zÃ¤Ã¶Ã¼ÃŸ0-9 ]/g, ' ')
     .split(/\s+/)
     .filter(w => w.length >= 3 && !STOPWORDS.has(w));
 };
@@ -456,7 +456,7 @@ const ImageUpload: React.FC<{
                   <button 
                     onClick={(e) => { e.stopPropagation(); onDelete(); }}
                     className="bg-red-600 text-white p-1 hover:bg-neutral-800 transition-colors"
-                    title="Löschen"
+                    title="LÃ¶schen"
                   >
                     <Trash2 size={12} />
                   </button>
@@ -556,9 +556,9 @@ export const matchPlayerToMaster = (
   }
 
   if (rawName.includes('dischinger') || rawName.includes('disch')) {
-    // „Dischinger J Johnatan“ (häufig mit LF/ST) ist Jonathan (19), nicht Milan (26).
+    // â€žDischinger J Johnatanâ€œ (hÃ¤ufig mit LF/ST) ist Jonathan (19), nicht Milan (26).
     // Diese Zuordnung muss vor dem ST-Treffer stehen, sonst erscheint derselbe
-    // Spieler in Trainingslisten doppelt – einmal mit, einmal ohne Nummer.
+    // Spieler in Trainingslisten doppelt â€“ einmal mit, einmal ohne Nummer.
     if (
       rawName.includes('johnatan') ||
       rawName.includes('jonathan') ||
@@ -582,8 +582,8 @@ export const matchPlayerToMaster = (
   }
 
   // 4. Coaches & Officials / Staff
-  if (rawName.includes('mütze') || rawName.includes('mutze')) {
-    return masterPlayers.find(p => p.id === 'muetze' || (p.firstName && p.firstName.toLowerCase() === 'mütze')) || null;
+  if (rawName.includes('mÃ¼tze') || rawName.includes('mutze')) {
+    return masterPlayers.find(p => p.id === 'muetze' || (p.firstName && p.firstName.toLowerCase() === 'mÃ¼tze')) || null;
   }
   if (rawName.includes('jungkeit') || rawName.includes('amin')) {
     return masterPlayers.find(p => p.id === 'jungkeit_amin' || (p.lastName && p.lastName.toLowerCase() === 'jungkeit')) || null;
@@ -600,8 +600,8 @@ export const matchPlayerToMaster = (
   if (rawName.includes('brombacher') || rawName.includes('franziskar') || rawName.includes('franziska')) {
     return masterPlayers.find(p => p.id === 'brombacher_franziskar' || (p.lastName && p.lastName.toLowerCase() === 'brombacher')) || null;
   }
-  // Schreibvarianten Diestelhorst / Dieselhorst führen zum selben Kaderspieler.
-  if (rawName.includes('dieselhorst') || rawName.includes('diestelhorst') || rawName.includes('björn') || rawName.includes('bjoern')) {
+  // Schreibvarianten Diestelhorst / Dieselhorst fÃ¼hren zum selben Kaderspieler.
+  if (rawName.includes('dieselhorst') || rawName.includes('diestelhorst') || rawName.includes('bjÃ¶rn') || rawName.includes('bjoern')) {
     return masterPlayers.find(p =>
       p.id === 'dieselhorst_bjoern' ||
       (p.lastName && ['dieselhorst', 'diestelhorst'].includes(p.lastName.toLowerCase().trim()))
@@ -636,9 +636,9 @@ export const matchPlayerToMaster = (
   if (rawName.includes('pereira') || rawName.includes('marques')) {
     return masterPlayers.find(p => p.id === '8' || (p.lastName && p.lastName.toLowerCase().includes('pereira') || (p.lastName && p.lastName.toLowerCase().includes('marques')))) || null;
   }
-  // Tim Schäfer ist nicht mehr im aktiven Kader: keine Zuordnung auf die alten
-  // Vorlagen-IDs mehr. Historische Einträge behalten ihren ursprünglichen Namen.
-  if (rawName.includes('schäfer') || rawName.includes('schaefer') || rawName.includes('schafer')) {
+  // Tim SchÃ¤fer ist nicht mehr im aktiven Kader: keine Zuordnung auf die alten
+  // Vorlagen-IDs mehr. Historische EintrÃ¤ge behalten ihren ursprÃ¼nglichen Namen.
+  if (rawName.includes('schÃ¤fer') || rawName.includes('schaefer') || rawName.includes('schafer')) {
     if (rawName.includes('tim') || ['schaefer_tim', 'schafer-tim', '1774353199979'].includes(rawName)) {
       return null;
     }
@@ -704,7 +704,7 @@ const isExcludedTrainingPerson = (person: any): boolean => {
   const first = String(person?.firstName || '').trim().toLowerCase();
   const last = String(person?.lastName || '').trim().toLowerCase();
   const isTim = first === 'tim' || name.includes('tim');
-  const schaefer = ['schäfer', 'schaefer', 'schafer'].some(v => name.includes(v) || last.includes(v));
+  const schaefer = ['schÃ¤fer', 'schaefer', 'schafer'].some(v => name.includes(v) || last.includes(v));
   return isTim && schaefer;
 };
 
@@ -749,14 +749,14 @@ export const deduplicateSessionPlayers = (
   return sortPlayers(result);
 };
 
-// Ampel-Status für die Spielerliste (verbunden mit der individuellen Steuerung):
-// Priorität: loadAmpel (Spieler/individual_training) -> Verletzung -> Aufbau/Reha -> Grün
-const getPlayerAmpel = (p: any, fullPlayer: any): 'Grün' | 'Gelb' | 'Rot' => {
+// Ampel-Status fÃ¼r die Spielerliste (verbunden mit der individuellen Steuerung):
+// PrioritÃ¤t: loadAmpel (Spieler/individual_training) -> Verletzung -> Aufbau/Reha -> GrÃ¼n
+const getPlayerAmpel = (p: any, fullPlayer: any): 'GrÃ¼n' | 'Gelb' | 'Rot' => {
   const ampel = p?.loadAmpel || fullPlayer?.loadAmpel;
-  if (ampel === 'Grün' || ampel === 'Gelb' || ampel === 'Rot') return ampel;
+  if (ampel === 'GrÃ¼n' || ampel === 'Gelb' || ampel === 'Rot') return ampel;
   if (fullPlayer?.isInjured || fullPlayer?.status === 'Verletzt' || fullPlayer?.verletzung) return 'Rot';
   if (fullPlayer?.status === 'Reha' || fullPlayer?.status === 'Vorsicht' || p?.status === 'A' || p?.status === 'B' || p?.status === 'k') return 'Gelb';
-  return 'Grün';
+  return 'GrÃ¼n';
 };
 
 export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({ 
@@ -773,13 +773,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const { data: sessions, addOrUpdateItem: saveSession, removeItem: deleteSession } = useLiteCollectionSync<TrainingSession>('training_sessions', 'id', 'date', 'asc', true, true);
   const { data: globalDocs, addOrUpdateItem: saveGlobalDoc, removeItem: deleteGlobalDoc } = useCollectionSync<TrainingDocumentGlobal>('training_documents_global', 'id');
 
-  // Gelöschte Trainingseinheiten dauerhaft merken (vereinsbezogen, in appState).
-  // Grund: Die automatische „Selbstheilung“ legte gelöschte Termine mit fester
-  // ID (gen_<Datum>) beim nächsten Laden wieder an. Nur DATEN werden gemerkt –
-  // vorhandene Einheiten und Inhalte bleiben unverändert.
-  // Zusätzlich lokal (localStorage) spiegeln: Firestore-Snapshots kommen asynchron,
-  // die Selbstheilung läuft aber sofort beim Laden. Ohne lokale Kopie könnten
-  // gelöschte Termine in der Zwischenzeit erneut angelegt werden.
+  // GelÃ¶schte Trainingseinheiten dauerhaft merken (vereinsbezogen, in appState).
+  // Grund: Die automatische â€žSelbstheilungâ€œ legte gelÃ¶schte Termine mit fester
+  // ID (gen_<Datum>) beim nÃ¤chsten Laden wieder an. Nur DATEN werden gemerkt â€“
+  // vorhandene Einheiten und Inhalte bleiben unverÃ¤ndert.
+  // ZusÃ¤tzlich lokal (localStorage) spiegeln: Firestore-Snapshots kommen asynchron,
+  // die Selbstheilung lÃ¤uft aber sofort beim Laden. Ohne lokale Kopie kÃ¶nnten
+  // gelÃ¶schte Termine in der Zwischenzeit erneut angelegt werden.
   const deletedDatesStorageKey = `fca_trainingplan_deleted_dates_${String((activeClub as any)?.id || 'default')}`;
   const readLocalDeletedDates = (): string[] => {
     try {
@@ -827,7 +827,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const [isEditing, setIsEditing] = useState(true);
   const [localSession, setLocalSession] = useState<TrainingSession | null>(null);
 
-  // Einheitliche, dublettenfreie Spielerliste für alle Trainingsansichten.
+  // Einheitliche, dublettenfreie Spielerliste fÃ¼r alle Trainingsansichten.
   const displaySessionPlayers = React.useMemo(
     () => deduplicateSessionPlayers(localSession?.players || [], players),
     [localSession?.players, players]
@@ -862,7 +862,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const [showKiModal, setShowKiModal] = useState(false);
   const [kiInputs, setKiInputs] = useState({
     gegner: '',
-    ort: 'Trainingsgelände',
+    ort: 'TrainingsgelÃ¤nde',
     intensitaet: '6',
     belastung: 'mittel',
     schwerpunkt: 'Ballbesitz',
@@ -873,8 +873,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   // XPS Drill Category Editor State
   const [activeDrillCategory, setActiveDrillCategory] = useState<string | null>(null);
   const [showDocumentPreview, setShowDocumentPreview] = useState(false);
-  // Standard ist der Bearbeitungsmodus – dieser wird auch gedruckt
-  // (genau so, wie die Trainingsplanung beim Öffnen am Bildschirm aussieht).
+  // Standard ist der Bearbeitungsmodus â€“ dieser wird auch gedruckt
+  // (genau so, wie die Trainingsplanung beim Ã–ffnen am Bildschirm aussieht).
   const [viewMode, setViewMode] = useState<'document' | 'edit'>('edit');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [drillEditContent, setDrillEditContent] = useState({
@@ -888,63 +888,63 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   });
 
   const DRILL_TEMPLATES: Record<string, { title: string; description: string; duration: string; intensity: string; coachingPoints: string; varianten: string }> = {
-    'Aufwärmen': {
-      title: 'Dynamisches Aufwärmen',
-      description: '5 Min lockeres Joggen → 5 Min Mobilisation (Hüfte, Knie, Sprunggelenk) → 5 Min dynamische Dehnung (Beine schwingen, Ausfallschritte, High Knees)',
+    'AufwÃ¤rmen': {
+      title: 'Dynamisches AufwÃ¤rmen',
+      description: '5 Min lockeres Joggen â†’ 5 Min Mobilisation (HÃ¼fte, Knie, Sprunggelenk) â†’ 5 Min dynamische Dehnung (Beine schwingen, Ausfallschritte, High Knees)',
       duration: '15 Min',
       intensity: 'Leicht (Herzfrequenz 60-70%)',
-      coachingPoints: 'Gleichmäßiges Tempo, volle Bewegungsamplitude, Aktivierung der核心-Muskulatur',
-      varianten: 'Varianten: Mit Ball → Dribbel-Aktivierung | Ohne Ball → Koordinationsleiter'
+      coachingPoints: 'GleichmÃ¤ÃŸiges Tempo, volle Bewegungsamplitude, Aktivierung deræ ¸å¿ƒ-Muskulatur',
+      varianten: 'Varianten: Mit Ball â†’ Dribbel-Aktivierung | Ohne Ball â†’ Koordinationsleiter'
     },
     'Technik-Drill': {
       title: 'Technik-Drill: Passen & Kontrolle',
       description: 'Rondo 4v2 (10x10m): 4 Angreifer im Quadrat, 2 Verteidiger in der Mitte. Max. 2 Kontakte, Ballbesitz halten.',
       duration: '20 Min',
       intensity: 'Mittel (70-80% HF)',
-      coachingPoints: 'Schnelle Ballannahme, offene Körperhaltung, Kopf heben vor dem Pass, Kommunikation',
-      varianten: 'Varianten: 1 Kontakt → Tempo erhöhen | 3 Verteidiger → Druck erhöhen | Torabschluss nach 10 Pässen'
+      coachingPoints: 'Schnelle Ballannahme, offene KÃ¶rperhaltung, Kopf heben vor dem Pass, Kommunikation',
+      varianten: 'Varianten: 1 Kontakt â†’ Tempo erhÃ¶hen | 3 Verteidiger â†’ Druck erhÃ¶hen | Torabschluss nach 10 PÃ¤ssen'
     },
     'Sprint-Training': {
       title: 'Sprint-Training: Geschwindigkeit & Reaktion',
       description: '3x 30m Sprint aus verschiedenen Startpositionen (stehend, kniend, liegend, mit Drehung). Pause 2 Min zwischen den Sprints.',
       duration: '15 Min',
       intensity: 'Hoch (90-100% HF)',
-      coachingPoints: 'Explosiver Start, armschwung, gerade Haltung, volle Intensität bis zur Linie',
-      varianten: 'Varianten: Mit Ball → Sprint mit Anspiel | Reaktions-Sprint auf Klatschen | Paar-Sprint (Wettkampf)'
+      coachingPoints: 'Explosiver Start, armschwung, gerade Haltung, volle IntensitÃ¤t bis zur Linie',
+      varianten: 'Varianten: Mit Ball â†’ Sprint mit Anspiel | Reaktions-Sprint auf Klatschen | Paar-Sprint (Wettkampf)'
     },
     'Taktik-Spiel': {
-      title: 'Taktische Spielform: Überzahl-/Unterzahl-Spiel',
-      description: '8v6 auf halbes Feld. Ballbesitzteam nutzt Überzahl für Schnittstellenpässe. Defensivteam pressst strukturiert.',
+      title: 'Taktische Spielform: Ãœberzahl-/Unterzahl-Spiel',
+      description: '8v6 auf halbes Feld. Ballbesitzteam nutzt Ãœberzahl fÃ¼r SchnittstellenpÃ¤sse. Defensivteam pressst strukturiert.',
       duration: '25 Min',
       intensity: 'Mittel-Hoch (80-90% HF)',
-      coachingPoints: 'Spielverlagerung bei Überzahl, Pressing-Auslöser erkennen, Kompaktheit wahren',
+      coachingPoints: 'Spielverlagerung bei Ãœberzahl, Pressing-AuslÃ¶ser erkennen, Kompaktheit wahren',
       varianten: 'Varianten: Tor mit Abschlussbonus | Gegenpressing-Pflicht nach Ballverlust | Freie Variantenwahl'
     },
     'Standards': {
-      title: 'Standards: Ecken & Freistöße',
-      description: 'Ecken: 3 Varianten durchspielen (kurz, hoch hinten, flach vor Tor). Freistöße: 2 direkte Optionen + 1 indirekteVariante.',
+      title: 'Standards: Ecken & FreistÃ¶ÃŸe',
+      description: 'Ecken: 3 Varianten durchspielen (kurz, hoch hinten, flach vor Tor). FreistÃ¶ÃŸe: 2 direkte Optionen + 1 indirekteVariante.',
       duration: '15 Min',
       intensity: 'Mittel (70-80% HF)',
-      coachingPoints: 'Timing der Läufe, Verdeckung des Torwarts, präzise Ausführung, Abschluss',
-      varianten: 'Varianten: Doppelte Verdeckung | Kurze Ecke → Flanke | Freistoß direkter Schuss vs. Flanke'
+      coachingPoints: 'Timing der LÃ¤ufe, Verdeckung des Torwarts, prÃ¤zise AusfÃ¼hrung, Abschluss',
+      varianten: 'Varianten: Doppelte Verdeckung | Kurze Ecke â†’ Flanke | FreistoÃŸ direkter Schuss vs. Flanke'
     },
     'Cool-Down': {
       title: 'Cool-Down & Regeneration',
-      description: '5 Min lockeres Joggen → 5 Min statisches Dehnung (Hamstrings, Quadrizeps, Waden) → Atemübungen',
+      description: '5 Min lockeres Joggen â†’ 5 Min statisches Dehnung (Hamstrings, Quadrizeps, Waden) â†’ AtemÃ¼bungen',
       duration: '10 Min',
       intensity: 'Leicht (50-60% HF)',
-      coachingPoints: 'Langsames Herunterfahren, tiefe Atemzüge, Dehnung 20-30 Sek. halten,团队-Spirit',
-      varianten: 'Varianten: Yoga-Elemente | Faszien-Rollmassage | Team-Runde mit Rückblick'
+      coachingPoints: 'Langsames Herunterfahren, tiefe AtemzÃ¼ge, Dehnung 20-30 Sek. halten,å›¢é˜Ÿ-Spirit',
+      varianten: 'Varianten: Yoga-Elemente | Faszien-Rollmassage | Team-Runde mit RÃ¼ckblick'
     }
   };
 
-  // ═══════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // PERIODISIERUNG: Automatische Spieltag-Steuerung (1-9)
-  // ═══════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   const [matchDayType, setMatchDayType] = useState<'friday' | 'saturday' | 'sunday' | null>(null);
   const [periodisierungTab, setPeriodisierungTab] = useState<'auto' | 'friday' | 'saturday' | 'sunday' | 'positions'>('auto');
 
-  // Auto-Erkennung: Anhand des Spielplans prüfen welcher Tag das Spiel ist
+  // Auto-Erkennung: Anhand des Spielplans prÃ¼fen welcher Tag das Spiel ist
   const detectedMatchDay = useMemo(() => {
     const allMatches = [...(competitiveMatches || []), ...(testMatches || [])];
     if (allMatches.length === 0) return null;
@@ -969,143 +969,143 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
 
   const activeMatchDay = matchDayType || detectedMatchDay;
 
-  // Belastungsstufen 1-9 – exakt nach Belastungsdiagramm-Vorgabe (nur Zahlen & %)
-  // 'zeit' ergänzt: wird bei Stufenwahl automatisch in die Dauer der Einheit übernommen.
+  // Belastungsstufen 1-9 â€“ exakt nach Belastungsdiagramm-Vorgabe (nur Zahlen & %)
+  // 'zeit' ergÃ¤nzt: wird bei Stufenwahl automatisch in die Dauer der Einheit Ã¼bernommen.
   const BELASTUNGS_STUFEN: Record<number, { label: string; intensity: string; hf: string; farbe: string; zeit: string }> = {
-    1: { label: '40–50 %', intensity: '40–50 %', hf: '50–60 %', farbe: '#c8f7c5', zeit: '0–10 min' },
-    2: { label: '50–60 %', intensity: '50–60 %', hf: '55–65 %', farbe: '#b5eeb0', zeit: '0–15 min' },
-    3: { label: '60–70 %', intensity: '60–70 %', hf: '60–70 %', farbe: '#a0e499', zeit: '0–20 min' },
-    4: { label: '70–80 %', intensity: '70–80 %', hf: '65–75 %', farbe: '#8bda83', zeit: '10–25 min' },
-    5: { label: '80–90 %', intensity: '80–90 %', hf: '70–80 %', farbe: '#7ed957', zeit: '10–30 min' },
-    6: { label: '90–100 %', intensity: '90–100 %', hf: '75–85 %', farbe: '#6ab94d', zeit: '10–35 min' },
-    7: { label: '100–110 %', intensity: '100–110 %', hf: '80–90 %', farbe: '#56a143', zeit: '15–45 min' },
-    8: { label: '110–120 %', intensity: '110–120 %', hf: '85–95 %', farbe: '#439239', zeit: '15–55 min' },
-    9: { label: '120–130 %', intensity: '120–130 %', hf: '90–100 %', farbe: '#2e7d32', zeit: '10–110 min' },
+    1: { label: '40â€“50 %', intensity: '40â€“50 %', hf: '50â€“60 %', farbe: '#c8f7c5', zeit: '0â€“10 min' },
+    2: { label: '50â€“60 %', intensity: '50â€“60 %', hf: '55â€“65 %', farbe: '#b5eeb0', zeit: '0â€“15 min' },
+    3: { label: '60â€“70 %', intensity: '60â€“70 %', hf: '60â€“70 %', farbe: '#a0e499', zeit: '0â€“20 min' },
+    4: { label: '70â€“80 %', intensity: '70â€“80 %', hf: '65â€“75 %', farbe: '#8bda83', zeit: '10â€“25 min' },
+    5: { label: '80â€“90 %', intensity: '80â€“90 %', hf: '70â€“80 %', farbe: '#7ed957', zeit: '10â€“30 min' },
+    6: { label: '90â€“100 %', intensity: '90â€“100 %', hf: '75â€“85 %', farbe: '#6ab94d', zeit: '10â€“35 min' },
+    7: { label: '100â€“110 %', intensity: '100â€“110 %', hf: '80â€“90 %', farbe: '#56a143', zeit: '15â€“45 min' },
+    8: { label: '110â€“120 %', intensity: '110â€“120 %', hf: '85â€“95 %', farbe: '#439239', zeit: '15â€“55 min' },
+    9: { label: '120â€“130 %', intensity: '120â€“130 %', hf: '90â€“100 %', farbe: '#2e7d32', zeit: '10â€“110 min' },
   };
 
-  // Statisches Belastungsdiagramm – exakt nach Vorgabe: nur Zahlen/Prozent, keine Wörter
+  // Statisches Belastungsdiagramm â€“ exakt nach Vorgabe: nur Zahlen/Prozent, keine WÃ¶rter
   const BELASTUNGS_DIAGRAMM = [
-    { schwerpunkt: 1, intens: '40–50 %', zeit: '0–10 min' },
-    { schwerpunkt: 2, intens: '50–60 %', zeit: '0–15 min' },
-    { schwerpunkt: 3, intens: '60–70 %', zeit: '0–20 min' },
-    { schwerpunkt: 4, intens: '70–80 %', zeit: '10–25 min' },
-    { schwerpunkt: 5, intens: '80–90 %', zeit: '10–30 min' },
-    { schwerpunkt: 6, intens: '90–100 %', zeit: '10–35 min' },
-    { schwerpunkt: 7, intens: '100–110 %', zeit: '15–45 min' },
-    { schwerpunkt: 8, intens: '110–120 %', zeit: '15–55 min' },
-    { schwerpunkt: 9, intens: '120–130 %', zeit: '10–110 min' },
+    { schwerpunkt: 1, intens: '40â€“50 %', zeit: '0â€“10 min' },
+    { schwerpunkt: 2, intens: '50â€“60 %', zeit: '0â€“15 min' },
+    { schwerpunkt: 3, intens: '60â€“70 %', zeit: '0â€“20 min' },
+    { schwerpunkt: 4, intens: '70â€“80 %', zeit: '10â€“25 min' },
+    { schwerpunkt: 5, intens: '80â€“90 %', zeit: '10â€“30 min' },
+    { schwerpunkt: 6, intens: '90â€“100 %', zeit: '10â€“35 min' },
+    { schwerpunkt: 7, intens: '100â€“110 %', zeit: '15â€“45 min' },
+    { schwerpunkt: 8, intens: '110â€“120 %', zeit: '15â€“55 min' },
+    { schwerpunkt: 9, intens: '120â€“130 %', zeit: '10â€“110 min' },
   ];
 
-  // WOCHENPLÄNE nach PDF-Vorgaben
+  // WOCHENPLÃ„NE nach PDF-Vorgaben
   type TagesPlan = { weekday: string; stufe: number; dauer: string; schwerpunkt: string; inhalt: string; uhrzeit?: string };
   type WochenPlan = { tage: TagesPlan[] };
 
   const WOCHENPLAENNE: Record<'friday' | 'saturday' | 'sunday', WochenPlan[]> = {
     friday: [
       { tage: [
-        { weekday: 'Montag', stufe: 9, dauer: '90 Min', schwerpunkt: 'Kondition & Sprint', inhalt: 'Aufwärmen 15 Min | Sprint-Drills 3x6x30m | Kleine Spiele 4v4 | Cool-Down', uhrzeit: '18:00' },
-        { weekday: 'Dienstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Taktik & Pressing', inhalt: 'Aufwärmen 15 Min | Pressing-Auslöser 6v6 | Spielverlagerung | Standards', uhrzeit: '18:00' },
+        { weekday: 'Montag', stufe: 9, dauer: '90 Min', schwerpunkt: 'Kondition & Sprint', inhalt: 'AufwÃ¤rmen 15 Min | Sprint-Drills 3x6x30m | Kleine Spiele 4v4 | Cool-Down', uhrzeit: '18:00' },
+        { weekday: 'Dienstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Taktik & Pressing', inhalt: 'AufwÃ¤rmen 15 Min | Pressing-AuslÃ¶ser 6v6 | Spielverlagerung | Standards', uhrzeit: '18:00' },
         { weekday: 'Mittwoch', stufe: 3, dauer: '60 Min', schwerpunkt: 'Regeneration', inhalt: 'Lockeres Joggen 20 Min | Dehnung 20 Min | Core 15 Min', uhrzeit: '10:00' },
-        { weekday: 'Donnerstag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Spielvorbereitung', inhalt: 'Aufwärmen 15 Min | taktisches Durchspielen 11v0 | Abschluss-Drills | Standards', uhrzeit: '18:00' },
-        { weekday: 'Freitag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG — Kein Training', uhrzeit: '19:00' },
+        { weekday: 'Donnerstag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Spielvorbereitung', inhalt: 'AufwÃ¤rmen 15 Min | taktisches Durchspielen 11v0 | Abschluss-Drills | Standards', uhrzeit: '18:00' },
+        { weekday: 'Freitag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG â€” Kein Training', uhrzeit: '19:00' },
       ]},
       { tage: [
-        { weekday: 'Montag', stufe: 9, dauer: '90 Min', schwerpunkt: 'Intervall-Training', inhalt: 'Aufwärmen 15 Min | HIIT 4x8 Min | Small-Sided Games | Cool-Down', uhrzeit: '18:00' },
+        { weekday: 'Montag', stufe: 9, dauer: '90 Min', schwerpunkt: 'Intervall-Training', inhalt: 'AufwÃ¤rmen 15 Min | HIIT 4x8 Min | Small-Sided Games | Cool-Down', uhrzeit: '18:00' },
         { weekday: 'Dienstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Ballbesitz & Kombination', inhalt: 'Rondo 5v2 15 Min | Positionsspiel 8v8 | Durchspielen 11v0', uhrzeit: '18:00' },
         { weekday: 'Mittwoch', stufe: 3, dauer: '60 Min', schwerpunkt: 'Regeneration', inhalt: 'Fahrrad 20 Min | Yoga-Elemente 20 Min | Mental Training', uhrzeit: '10:00' },
-        { weekday: 'Donnerstag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Spielvorbereitung', inhalt: 'Taktik 11v0 | Standards Ecken & Freistöße | Abschluss-Spiel', uhrzeit: '18:00' },
-        { weekday: 'Freitag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG — Kein Training', uhrzeit: '19:00' },
+        { weekday: 'Donnerstag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Spielvorbereitung', inhalt: 'Taktik 11v0 | Standards Ecken & FreistÃ¶ÃŸe | Abschluss-Spiel', uhrzeit: '18:00' },
+        { weekday: 'Freitag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG â€” Kein Training', uhrzeit: '19:00' },
       ]},
       { tage: [
         { weekday: 'Montag', stufe: 9, dauer: '90 Min', schwerpunkt: 'Schnelligkeit & Reaktion', inhalt: 'Aktivierung 15 Min | Sprint-Akzente 5x30m | Reaktionsspiele | Spielformen', uhrzeit: '18:00' },
         { weekday: 'Dienstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Defensiv-Organisation', inhalt: 'Pressing-Trigger 6v6 | Sprint-Verteidigung | Umschalten | 11v11', uhrzeit: '18:00' },
-        { weekday: 'Mittwoch', stufe: 3, dauer: '60 Min', schwerpunkt: 'Regeneration', inhalt: 'Wassertraining 20 Min | Dehnung 25 Min | Atemübungen', uhrzeit: '10:00' },
-        { weekday: 'Donnerstag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Spielvorbereitung', inhalt: 'Taktik-Spielplan 11v0 | Anstoß-Szenarien | Letzte Einheiten', uhrzeit: '18:00' },
-        { weekday: 'Freitag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG — Kein Training', uhrzeit: '19:00' },
+        { weekday: 'Mittwoch', stufe: 3, dauer: '60 Min', schwerpunkt: 'Regeneration', inhalt: 'Wassertraining 20 Min | Dehnung 25 Min | AtemÃ¼bungen', uhrzeit: '10:00' },
+        { weekday: 'Donnerstag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Spielvorbereitung', inhalt: 'Taktik-Spielplan 11v0 | AnstoÃŸ-Szenarien | Letzte Einheiten', uhrzeit: '18:00' },
+        { weekday: 'Freitag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG â€” Kein Training', uhrzeit: '19:00' },
       ]},
     ],
     saturday: [
-      // Sept 2026 · KW 36 (31.08.–06.09.) · Spiel Samstag (H) Konstanz
+      // Sept 2026 Â· KW 36 (31.08.â€“06.09.) Â· Spiel Samstag (H) Konstanz
       { tage: [
-        { weekday: 'Montag', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Regeneration – lockerer Aktivierungslauf freiwillig | Dehnung & Mobilität | Keine Belastung', uhrzeit: '—' },
-        { weekday: 'Dienstag', stufe: 4, dauer: '90 Min', schwerpunkt: 'Spielaufbau & Positionsspiel', inhalt: 'Aufwärmen 15 Min | Spielaufbau-Kombinationen 6v5 | Positionsspiel 8v8 mit Aufbau von hinten | Abschluss-Drills', uhrzeit: '18:45' },
-        { weekday: 'Mittwoch', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Muskuläre Erholung – lockeres Auslaufen optional | Dehnung & Foam Rolling | Keine Belastung', uhrzeit: '—' },
-        { weekday: 'Donnerstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Umschaltspiel', inhalt: 'Aufwärmen 15 Min | Umschalt-Dreiecke 4v2 | Gegenpressing-Auslöser 6v4 | Spielform 8v8', uhrzeit: '18:45' },
-        { weekday: 'Freitag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Vorbereitung auf Konstanz', inhalt: 'Aktivierung 15 Min | Taktik 11v0 | Standards Ecken & Freistöße | Abschlussspiel 9v7', uhrzeit: '18:45' },
-        { weekday: 'Samstag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel (H) Konstanz', inhalt: 'SPIELTAG — Heimspiel gegen Konstanz', uhrzeit: '15:30' },
+        { weekday: 'Montag', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Regeneration â€“ lockerer Aktivierungslauf freiwillig | Dehnung & MobilitÃ¤t | Keine Belastung', uhrzeit: 'â€”' },
+        { weekday: 'Dienstag', stufe: 4, dauer: '90 Min', schwerpunkt: 'Spielaufbau & Positionsspiel', inhalt: 'AufwÃ¤rmen 15 Min | Spielaufbau-Kombinationen 6v5 | Positionsspiel 8v8 mit Aufbau von hinten | Abschluss-Drills', uhrzeit: '18:45' },
+        { weekday: 'Mittwoch', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: MuskulÃ¤re Erholung â€“ lockeres Auslaufen optional | Dehnung & Foam Rolling | Keine Belastung', uhrzeit: 'â€”' },
+        { weekday: 'Donnerstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Umschaltspiel', inhalt: 'AufwÃ¤rmen 15 Min | Umschalt-Dreiecke 4v2 | Gegenpressing-AuslÃ¶ser 6v4 | Spielform 8v8', uhrzeit: '18:45' },
+        { weekday: 'Freitag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Vorbereitung auf Konstanz', inhalt: 'Aktivierung 15 Min | Taktik 11v0 | Standards Ecken & FreistÃ¶ÃŸe | Abschlussspiel 9v7', uhrzeit: '18:45' },
+        { weekday: 'Samstag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel (H) Konstanz', inhalt: 'SPIELTAG â€” Heimspiel gegen Konstanz', uhrzeit: '15:30' },
       ]},
-      // Sept 2026 · KW 37 (07.09.–13.09.) · Spiel Samstag (A) Salem
+      // Sept 2026 Â· KW 37 (07.09.â€“13.09.) Â· Spiel Samstag (A) Salem
       { tage: [
-        { weekday: 'Montag', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training – Regeneration freiwillig (lockeres Auslaufen, Dehnung)', uhrzeit: '—' },
-        { weekday: 'Dienstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Pressing & Gegenpressing', inhalt: 'Aufwärmen 15 Min | Pressing-Auslöser 6v6 | Gegenpressing-Runden 5v4 | Spielform 8v8', uhrzeit: '18:45' },
-        { weekday: 'Mittwoch', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training – Regeneration freiwillig (Mobilisation, Dehnung)', uhrzeit: '—' },
-        { weekday: 'Donnerstag', stufe: 4, dauer: '90 Min', schwerpunkt: 'Abschluss & Flügelspiel', inhalt: 'Aktivierung 15 Min | Flanken & Abschluss 2 Gruppen | Abschluss-Stationen | Abschlussspiel', uhrzeit: '18:45' },
+        { weekday: 'Montag', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training â€“ Regeneration freiwillig (lockeres Auslaufen, Dehnung)', uhrzeit: 'â€”' },
+        { weekday: 'Dienstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Pressing & Gegenpressing', inhalt: 'AufwÃ¤rmen 15 Min | Pressing-AuslÃ¶ser 6v6 | Gegenpressing-Runden 5v4 | Spielform 8v8', uhrzeit: '18:45' },
+        { weekday: 'Mittwoch', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training â€“ Regeneration freiwillig (Mobilisation, Dehnung)', uhrzeit: 'â€”' },
+        { weekday: 'Donnerstag', stufe: 4, dauer: '90 Min', schwerpunkt: 'Abschluss & FlÃ¼gelspiel', inhalt: 'Aktivierung 15 Min | Flanken & Abschluss 2 Gruppen | Abschluss-Stationen | Abschlussspiel', uhrzeit: '18:45' },
         { weekday: 'Freitag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Vorbereitung auf Salem', inhalt: 'Aktivierung 15 Min | Gegneranalyse-Taktik 11v0 | Standard-Formen | Abschlussspiel', uhrzeit: '18:45' },
-        { weekday: 'Samstag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel (A) Salem', inhalt: 'SPIELTAG — Auswärtsspiel gegen Salem', uhrzeit: '15:30' },
+        { weekday: 'Samstag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel (A) Salem', inhalt: 'SPIELTAG â€” AuswÃ¤rtsspiel gegen Salem', uhrzeit: '15:30' },
       ]},
-      // Sept 2026 · KW 38 (14.09.–20.09.) · Spiel Samstag (H) Wolfenweiler-Schallstadt
+      // Sept 2026 Â· KW 38 (14.09.â€“20.09.) Â· Spiel Samstag (H) Wolfenweiler-Schallstadt
       { tage: [
-        { weekday: 'Montag', stufe: 3, dauer: '30 Min', schwerpunkt: 'Regenerationslauf', inhalt: 'Regenerationslauf 20–30 Min locker | Dehnung & Mobilität | Kein Sprintanteil', uhrzeit: '10:00' },
-        { weekday: 'Dienstag', stufe: 7, dauer: '90 Min', schwerpunkt: 'Aufbau über 6er & 8er', inhalt: 'Aufwärmen 15 Min | Aufbau in Dreiecken 5v5+1 | 6er/8er Positionsspiel | Spielform 8v8', uhrzeit: '18:45' },
-        { weekday: 'Mittwoch', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training – Regeneration freiwillig (Mobilisation, Dehnung)', uhrzeit: '—' },
+        { weekday: 'Montag', stufe: 3, dauer: '30 Min', schwerpunkt: 'Regenerationslauf', inhalt: 'Regenerationslauf 20â€“30 Min locker | Dehnung & MobilitÃ¤t | Kein Sprintanteil', uhrzeit: '10:00' },
+        { weekday: 'Dienstag', stufe: 7, dauer: '90 Min', schwerpunkt: 'Aufbau Ã¼ber 6er & 8er', inhalt: 'AufwÃ¤rmen 15 Min | Aufbau in Dreiecken 5v5+1 | 6er/8er Positionsspiel | Spielform 8v8', uhrzeit: '18:45' },
+        { weekday: 'Mittwoch', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training â€“ Regeneration freiwillig (Mobilisation, Dehnung)', uhrzeit: 'â€”' },
         { weekday: 'Donnerstag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Vorbereitung Wolfenweiler-Schallstadt', inhalt: 'Aktivierung 15 Min | Taktik gegen Gegneraufbau 11v0 | Pressing-Situationen | Abschluss', uhrzeit: '18:45' },
         { weekday: 'Freitag', stufe: 5, dauer: '75 Min', schwerpunkt: 'Abschlusstraining', inhalt: 'Aktivierung 15 Min | Taktik-Spielplan 11v0 | Standards Ecken | Kurze Abschluss-Spiele', uhrzeit: '18:45' },
-        { weekday: 'Samstag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel (H) Wolfenweiler-Schallstadt', inhalt: 'SPIELTAG — Heimspiel gegen Wolfenweiler-Schallstadt', uhrzeit: '15:30' },
+        { weekday: 'Samstag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel (H) Wolfenweiler-Schallstadt', inhalt: 'SPIELTAG â€” Heimspiel gegen Wolfenweiler-Schallstadt', uhrzeit: '15:30' },
       ]},
-      // Sept 2026 · KW 39 (21.09.–27.09.) · Spiel Samstag (A) Bühlertal
+      // Sept 2026 Â· KW 39 (21.09.â€“27.09.) Â· Spiel Samstag (A) BÃ¼hlertal
       { tage: [
-        { weekday: 'Montag', stufe: 3, dauer: '30 Min', schwerpunkt: 'Sieg: Frei | Niederlage: Regenerationslauf', inhalt: 'Sieg: Frei | Niederlage: Regenerationslauf 20–30 Min + Dehnung', uhrzeit: '—' },
-        { weekday: 'Dienstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Defensive Stabilität', inhalt: 'Aufwärmen 15 Min | Defensiv-Kette verschieben | 1v1-Verteidigung | Spielform 8v8', uhrzeit: '18:45' },
-        { weekday: 'Mittwoch', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training – Regeneration freiwillig (Mobilisation, Dehnung)', uhrzeit: '—' },
-        { weekday: 'Donnerstag', stufe: 4, dauer: '90 Min', schwerpunkt: 'Standards (Ecken, Freistöße)', inhalt: 'Aktivierung 15 Min | Eckbälle Offensiv/Defensiv | Freistoß-Formen | Abschlussspiel', uhrzeit: '18:45' },
-        { weekday: 'Freitag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Vorbereitung auf Bühlertal', inhalt: 'Aktivierung 15 Min | Taktik 11v0 | Set Pieces | Abschluss', uhrzeit: '18:45' },
-        { weekday: 'Samstag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel (A) Bühlertal', inhalt: 'SPIELTAG — Auswärtsspiel gegen Bühlertal', uhrzeit: '15:30' },
+        { weekday: 'Montag', stufe: 3, dauer: '30 Min', schwerpunkt: 'Sieg: Frei | Niederlage: Regenerationslauf', inhalt: 'Sieg: Frei | Niederlage: Regenerationslauf 20â€“30 Min + Dehnung', uhrzeit: 'â€”' },
+        { weekday: 'Dienstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Defensive StabilitÃ¤t', inhalt: 'AufwÃ¤rmen 15 Min | Defensiv-Kette verschieben | 1v1-Verteidigung | Spielform 8v8', uhrzeit: '18:45' },
+        { weekday: 'Mittwoch', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training â€“ Regeneration freiwillig (Mobilisation, Dehnung)', uhrzeit: 'â€”' },
+        { weekday: 'Donnerstag', stufe: 4, dauer: '90 Min', schwerpunkt: 'Standards (Ecken, FreistÃ¶ÃŸe)', inhalt: 'Aktivierung 15 Min | EckbÃ¤lle Offensiv/Defensiv | FreistoÃŸ-Formen | Abschlussspiel', uhrzeit: '18:45' },
+        { weekday: 'Freitag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Vorbereitung auf BÃ¼hlertal', inhalt: 'Aktivierung 15 Min | Taktik 11v0 | Set Pieces | Abschluss', uhrzeit: '18:45' },
+        { weekday: 'Samstag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel (A) BÃ¼hlertal', inhalt: 'SPIELTAG â€” AuswÃ¤rtsspiel gegen BÃ¼hlertal', uhrzeit: '15:30' },
       ]},
-      // Sept 2026 · KW 40 (28.09.–04.10.) · Spiel Samstag (H) Lahr
+      // Sept 2026 Â· KW 40 (28.09.â€“04.10.) Â· Spiel Samstag (H) Lahr
       { tage: [
-        { weekday: 'Montag', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training – Regeneration freiwillig (lockeres Auslaufen, Dehnung)', uhrzeit: '—' },
-        { weekday: 'Dienstag', stufe: 7, dauer: '90 Min', schwerpunkt: 'Angriffszonen & Tiefenläufe', inhalt: 'Aufwärmen 15 Min | Tiefenläufe & Angriffsdreiecke | Flügelspiel 3v2 | Spielform 8v8', uhrzeit: '18:45' },
-        { weekday: 'Mittwoch', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training – Regeneration freiwillig (Mobilisation, Dehnung)', uhrzeit: '—' },
-        { weekday: 'Donnerstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Spielformen 11v11', inhalt: 'Aufwärmen 15 Min | Verwaltetes Spiel 11v11 | Standards | Abschluss', uhrzeit: '18:45' },
+        { weekday: 'Montag', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training â€“ Regeneration freiwillig (lockeres Auslaufen, Dehnung)', uhrzeit: 'â€”' },
+        { weekday: 'Dienstag', stufe: 7, dauer: '90 Min', schwerpunkt: 'Angriffszonen & TiefenlÃ¤ufe', inhalt: 'AufwÃ¤rmen 15 Min | TiefenlÃ¤ufe & Angriffsdreiecke | FlÃ¼gelspiel 3v2 | Spielform 8v8', uhrzeit: '18:45' },
+        { weekday: 'Mittwoch', stufe: 2, dauer: 'Frei', schwerpunkt: 'Frei / Regeneration', inhalt: 'Frei: Kein Training â€“ Regeneration freiwillig (Mobilisation, Dehnung)', uhrzeit: 'â€”' },
+        { weekday: 'Donnerstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Spielformen 11v11', inhalt: 'AufwÃ¤rmen 15 Min | Verwaltetes Spiel 11v11 | Standards | Abschluss', uhrzeit: '18:45' },
         { weekday: 'Freitag', stufe: 6, dauer: '90 Min', schwerpunkt: 'Vorbereitung auf Lahr', inhalt: 'Aktivierung 15 Min | Taktik 11v0 | Standards | Abschluss', uhrzeit: '18:45' },
-        { weekday: 'Samstag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel (H) Lahr', inhalt: 'SPIELTAG — Heimspiel gegen Lahr', uhrzeit: '15:30' },
+        { weekday: 'Samstag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel (H) Lahr', inhalt: 'SPIELTAG â€” Heimspiel gegen Lahr', uhrzeit: '15:30' },
       ]},
     ],
     sunday: [
       { tage: [
-        { weekday: 'Montag', stufe: 3, dauer: '60 Min', schwerpunkt: 'Regeneration', inhalt: 'Lockeres Auslaufen 20 Min | Regeneration-Übungen | Dehnung', uhrzeit: '10:00' },
-        { weekday: 'Dienstag', stufe: 9, dauer: '90 Min', schwerpunkt: 'Kondition & Sprint', inhalt: 'Aufwärmen 15 Min | Intervall-Training | Sprint-Drills | Cool-Down', uhrzeit: '18:00' },
-        { weekday: 'Mittwoch', stufe: 4, dauer: '75 Min', schwerpunkt: 'Technik & Kreativität', inhalt: 'Dribbling 15 Min | Passing in Bewegung | Freestyle | Koordination', uhrzeit: '18:00' },
+        { weekday: 'Montag', stufe: 3, dauer: '60 Min', schwerpunkt: 'Regeneration', inhalt: 'Lockeres Auslaufen 20 Min | Regeneration-Ãœbungen | Dehnung', uhrzeit: '10:00' },
+        { weekday: 'Dienstag', stufe: 9, dauer: '90 Min', schwerpunkt: 'Kondition & Sprint', inhalt: 'AufwÃ¤rmen 15 Min | Intervall-Training | Sprint-Drills | Cool-Down', uhrzeit: '18:00' },
+        { weekday: 'Mittwoch', stufe: 4, dauer: '75 Min', schwerpunkt: 'Technik & KreativitÃ¤t', inhalt: 'Dribbling 15 Min | Passing in Bewegung | Freestyle | Koordination', uhrzeit: '18:00' },
         { weekday: 'Donnerstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Intensives Spielvorbereitung', inhalt: 'Pressing 6v6 hoch | Sprint-Verteidigung | 11v11 Testspiel', uhrzeit: '18:00' },
-        { weekday: 'Freitag', stufe: 7, dauer: '90 Min', schwerpunkt: 'Spielnahe Aktivierung (mehr Umfang)', inhalt: 'Aufwärmen 15 Min | Taktik 11v0 | Standards | Abschluss-Spiel', uhrzeit: '18:00' },
+        { weekday: 'Freitag', stufe: 7, dauer: '90 Min', schwerpunkt: 'Spielnahe Aktivierung (mehr Umfang)', inhalt: 'AufwÃ¤rmen 15 Min | Taktik 11v0 | Standards | Abschluss-Spiel', uhrzeit: '18:00' },
         { weekday: 'Samstag', stufe: 2, dauer: '45 Min', schwerpunkt: 'Lockere Aktivierung', inhalt: 'Lockeres Joggen 15 Min | Passing 10 Min | Tactical Walk 10 Min', uhrzeit: '10:00' },
-        { weekday: 'Sonntag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG — Kein Training', uhrzeit: '15:00' },
+        { weekday: 'Sonntag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG â€” Kein Training', uhrzeit: '15:00' },
       ]},
       { tage: [
         { weekday: 'Montag', stufe: 3, dauer: '60 Min', schwerpunkt: 'Regeneration', inhalt: 'Fahrrad 15 Min | Yoga 20 Min | Atem-Workshop', uhrzeit: '10:00' },
-        { weekday: 'Dienstag', stufe: 9, dauer: '90 Min', schwerpunkt: 'Maximale Intensität', inhalt: 'Sprints 8x30m | HIIT 5x5 Min | Große Spiele', uhrzeit: '18:00' },
+        { weekday: 'Dienstag', stufe: 9, dauer: '90 Min', schwerpunkt: 'Maximale IntensitÃ¤t', inhalt: 'Sprints 8x30m | HIIT 5x5 Min | GroÃŸe Spiele', uhrzeit: '18:00' },
         { weekday: 'Mittwoch', stufe: 4, dauer: '75 Min', schwerpunkt: 'Kreatives Training', inhalt: 'Rondo variationen 20 Min | 2touch-Passspiel | Dribbel-Wettbewerb', uhrzeit: '18:00' },
         { weekday: 'Donnerstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Taktik intensiv', inhalt: 'Defensiv-Organisation 45 Min | Umschalt-Spiel 30 Min | Standards', uhrzeit: '18:00' },
-        { weekday: 'Freitag', stufe: 7, dauer: '90 Min', schwerpunkt: 'Spielnahe Vorbereitung (mehr Umfang)', inhalt: 'Aufwärmen | Taktik 11v11 | Spiel-Szenarien | Abschluss', uhrzeit: '18:00' },
-        { weekday: 'Samstag', stufe: 2, dauer: '45 Min', schwerpunkt: 'Lockere Aktivierung', inhalt: 'Lockeres Aufwärmen 10 Min | Passing 15 Min | Einlaufen', uhrzeit: '10:00' },
-        { weekday: 'Sonntag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG — Kein Training', uhrzeit: '15:00' },
+        { weekday: 'Freitag', stufe: 7, dauer: '90 Min', schwerpunkt: 'Spielnahe Vorbereitung (mehr Umfang)', inhalt: 'AufwÃ¤rmen | Taktik 11v11 | Spiel-Szenarien | Abschluss', uhrzeit: '18:00' },
+        { weekday: 'Samstag', stufe: 2, dauer: '45 Min', schwerpunkt: 'Lockere Aktivierung', inhalt: 'Lockeres AufwÃ¤rmen 10 Min | Passing 15 Min | Einlaufen', uhrzeit: '10:00' },
+        { weekday: 'Sonntag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG â€” Kein Training', uhrzeit: '15:00' },
       ]},
       { tage: [
         { weekday: 'Montag', stufe: 3, dauer: '60 Min', schwerpunkt: 'Regeneration', inhalt: 'Wasser-Regeneration 20 Min | Dehnung 25 Min | Mentaltraining', uhrzeit: '10:00' },
-        { weekday: 'Dienstag', stufe: 9, dauer: '90 Min', schwerpunkt: 'Schnelligkeit & Power', inhalt: 'Sprint-Akzente 6x40m | Sprungübungen | Small-Sided Games', uhrzeit: '18:00' },
-        { weekday: 'Mittwoch', stufe: 4, dauer: '75 Min', schwerpunkt: 'Technik-Verfeinerung', inhalt: 'Flanken & Abschluss 20 Min | Freistoß-Training | Koordination', uhrzeit: '18:00' },
+        { weekday: 'Dienstag', stufe: 9, dauer: '90 Min', schwerpunkt: 'Schnelligkeit & Power', inhalt: 'Sprint-Akzente 6x40m | SprungÃ¼bungen | Small-Sided Games', uhrzeit: '18:00' },
+        { weekday: 'Mittwoch', stufe: 4, dauer: '75 Min', schwerpunkt: 'Technik-Verfeinerung', inhalt: 'Flanken & Abschluss 20 Min | FreistoÃŸ-Training | Koordination', uhrzeit: '18:00' },
         { weekday: 'Donnerstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Taktik-Simulation', inhalt: 'Gegner-Presets 11v0 | Pressing-Rate | Umschalt-Training', uhrzeit: '18:00' },
-        { weekday: 'Freitag', stufe: 7, dauer: '90 Min', schwerpunkt: 'Spielvorbereitung', inhalt: 'Aufwärmen | Taktisches 11v0 | Set-Piece Training | Abschluss', uhrzeit: '18:00' },
+        { weekday: 'Freitag', stufe: 7, dauer: '90 Min', schwerpunkt: 'Spielvorbereitung', inhalt: 'AufwÃ¤rmen | Taktisches 11v0 | Set-Piece Training | Abschluss', uhrzeit: '18:00' },
         { weekday: 'Samstag', stufe: 2, dauer: '45 Min', schwerpunkt: 'Leichte Aktivierung', inhalt: 'Lockeres Auslaufen 15 Min | Passing-Rhythmus 15 Min | Mental', uhrzeit: '10:00' },
-        { weekday: 'Sonntag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG — Kein Training', uhrzeit: '15:00' },
+        { weekday: 'Sonntag', stufe: 0, dauer: 'SPIELTAG', schwerpunkt: 'Pflichtspiel', inhalt: 'SPIELTAG â€” Kein Training', uhrzeit: '15:00' },
       ]},
     ],
   };
 
   const currentWeekPlans = activeMatchDay ? WOCHENPLAENNE[activeMatchDay] : WOCHENPLAENNE.friday;
 
-  // KW → passende Wochenplan-Vorlage (Templates sind für KW 36 = 31.08.2026 beginnend definiert;
-  // bisher wurde per Modulo zugeordnet → falsche Vorlage bei Wochen außerhalb 0..n-1, z. B. KW 37 (Dienstag 08.09)).
+  // KW â†’ passende Wochenplan-Vorlage (Templates sind fÃ¼r KW 36 = 31.08.2026 beginnend definiert;
+  // bisher wurde per Modulo zugeordnet â†’ falsche Vorlage bei Wochen auÃŸerhalb 0..n-1, z. B. KW 37 (Dienstag 08.09)).
   const templateIndexForWeek = (wi: number): number => {
     const len = currentWeekPlans.length || 1;
     const alignedStart = 34; // weekIndex der Woche ab 31.08.2026 (= Template 0)
@@ -1113,7 +1113,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     return ((aligned % len) + len) % len;
   };
 
-  // Editierbare Wochen-Tage (für Trainingstage hinzufügen/entfernen & Stufe wählen)
+  // Editierbare Wochen-Tage (fÃ¼r Trainingstage hinzufÃ¼gen/entfernen & Stufe wÃ¤hlen)
   // Ganzes Jahr: 52 Kalenderwochen dynamisch erzeugen (ISO-Woche + Datumsbereich).
   const getIsoWeek = (d: Date): number => {
     const date = new Date(d.getTime());
@@ -1136,9 +1136,9 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     sunday.setDate(sunday.getDate() + 6);
     KW_START_DATES.push(`${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`);
     const kw = getIsoWeek(monday);
-    KW_LABELS.push(`KW ${String(kw).padStart(2, '0')} · ${monday.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}–${sunday.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`);
+    KW_LABELS.push(`KW ${String(kw).padStart(2, '0')} Â· ${monday.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}â€“${sunday.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`);
   }
-  // Aktuelle Kalenderwoche (KW) automatisch ermitteln → Plan fokussiert darauf.
+  // Aktuelle Kalenderwoche (KW) automatisch ermitteln â†’ Plan fokussiert darauf.
   const todayMonday = (() => {
     const t = new Date();
     t.setHours(0, 0, 0, 0);
@@ -1169,7 +1169,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   };
   const addWeekDay = () => {
     setWeekDays((prev) => {
-      // Mittwoch und Sonntag sind gesperrt und können nicht hinzugefügt werden.
+      // Mittwoch und Sonntag sind gesperrt und kÃ¶nnen nicht hinzugefÃ¼gt werden.
       const dayNames = ['Montag', 'Dienstag', 'Donnerstag', 'Freitag', 'Samstag'];
       const used = prev.map((t) => t.weekday);
       const next = dayNames.find((d) => !used.includes(d));
@@ -1180,7 +1180,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     setWeekDays((prev) => prev.filter((_, idx) => idx !== i));
   };
 
-  // Leere Inhalte für neue Einheiten (keine Übernahme aus einer fremden Session!)
+  // Leere Inhalte fÃ¼r neue Einheiten (keine Ãœbernahme aus einer fremden Session!)
   const makeEmptyContent = (): TrainingSession['content'] => ({
     warmup: '', warmupDuration: '', warmupImages: [],
     main1: '', main1Duration: '', main1Images: [],
@@ -1189,8 +1189,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   });
 
   // Inhalt einer Einheit: '|'-getrennte Teile der Wochenplan-Vorlage (tag.inhalt)
-  // werden auf die Content-Felder verteilt. Falls die Vorlage nur 1–2 Bausteine hat,
-  // werden die restlichen Felder leer gelassen (nichts Erfundenes, nichts Überschriebenes).
+  // werden auf die Content-Felder verteilt. Falls die Vorlage nur 1â€“2 Bausteine hat,
+  // werden die restlichen Felder leer gelassen (nichts Erfundenes, nichts Ãœberschriebenes).
   const contentFromTag = (tag: TagesPlan): TrainingSession['content'] => {
     const parts = (tag.inhalt || '').split('|').map((p: string) => p.trim());
     const content = makeEmptyContent();
@@ -1205,23 +1205,23 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     return content;
   };
   // True, wenn die Einheit KEINEN eigenen Trainingsinhalt hat (nur Platzhalter wie
-  // 'Aktivierung'/'Hauptteil'/… oder komplett leer). Nur solche werden nachbefüllt.
+  // 'Aktivierung'/'Hauptteil'/â€¦ oder komplett leer). Nur solche werden nachbefÃ¼llt.
   const needsContentFill = (s: TrainingSession): boolean => !hasConcreteTrainingContent(s);
 
-  // Einheit für ein konkretes Datum anlegen/aktualisieren.
+  // Einheit fÃ¼r ein konkretes Datum anlegen/aktualisieren.
   // WICHTIG: Jede Einheit bekommt eine EIGENE ID (gen_<Datum>) und bestehende Einheiten
-  // für dieses Datum werden nur angereichert (Inhalte bleiben erhalten).
-  // Früher wurde hier immer die aktuelle Session-ID weiterverwendet → alle Tage
-  // überschrieben sich gegenseitig, Einheiten + Inhalte der Kollegen gingen verloren.
+  // fÃ¼r dieses Datum werden nur angereichert (Inhalte bleiben erhalten).
+  // FrÃ¼her wurde hier immer die aktuelle Session-ID weiterverwendet â†’ alle Tage
+  // Ã¼berschrieben sich gegenseitig, Einheiten + Inhalte der Kollegen gingen verloren.
   const upsertForDate = async (iso: string, tag: TagesPlan, allowDeleted = false): Promise<TrainingSession | null> => {
     const normalizedIso = toIsoDate(iso);
     if (!normalizedIso) return null;
-    // Automatische Routinen dürfen bewusst gelöschte Termine NICHT wieder anlegen.
+    // Automatische Routinen dÃ¼rfen bewusst gelÃ¶schte Termine NICHT wieder anlegen.
     if (!allowDeleted && isDeletedDate(normalizedIso)) return null;
     const existing = sessions.find((s: any) => toIsoDate(s.date) === normalizedIso);
     // Sonntag/Mittwoch: keine neuen Einheiten. Eine bestehende Mittwochseinheit
     // MIT konkreten Inhalten bleibt erhalten und darf weiter gepflegt werden.
-    // Alle anderen Mittwochseinheiten und sämtliche Sonntage bleiben unangetastet.
+    // Alle anderen Mittwochseinheiten und sÃ¤mtliche Sonntage bleiben unangetastet.
     if (isBlockedTrainingWeekday(normalizedIso)) {
       if (!existing || getTrainingWeekday(normalizedIso) === 0 || needsContentFill(existing)) return null;
     }
@@ -1243,8 +1243,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           status: 'Geplant',
           opponent: '',
           location: '',
-          // Exakt die Teilnehmer der letzten regulären Einheit (gefiltert gegen
-          // den aktiven Kader) – nicht die gerade offene Session.
+          // Exakt die Teilnehmer der letzten regulÃ¤ren Einheit (gefiltert gegen
+          // den aktiven Kader) â€“ nicht die gerade offene Session.
           players: getParticipantsForNewSession(normalizedIso),
           content: contentFromTag(tag) as TrainingSession['content'],
           importantInfo: '',
@@ -1263,27 +1263,27 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       intensity: existing ? base.intensity : (stufe?.intensity || ''),
       duration: existing ? base.duration : tag.dauer,
       sessionFocus: existing ? base.sessionFocus : tag.schwerpunkt,
-      // Bestehende leere Einheiten (z. B. früher mit makeEmptyContent angelegt) werden
-      // aus der Wochenplan-Vorlage nachbefüllt – echter Inhalt bleibt unangetastet.
+      // Bestehende leere Einheiten (z. B. frÃ¼her mit makeEmptyContent angelegt) werden
+      // aus der Wochenplan-Vorlage nachbefÃ¼llt â€“ echter Inhalt bleibt unangetastet.
       content: existing && !needsContentFill(existing)
         ? base.content
         : contentFromTag(tag),
     };
     try {
       saveSession(updated);
-      // Zusätzlicher direkter DB-Write (sichtbarer Fehler bei Blockade/Regeln statt stilles Schlucken)
+      // ZusÃ¤tzlicher direkter DB-Write (sichtbarer Fehler bei Blockade/Regeln statt stilles Schlucken)
       const { id: _skip, ...dataToSave } = updated as any;
       await setDoc(doc(db, 'training_sessions', updated.id), dataToSave, { merge: true });
     } catch (e: any) {
-      // Offline-first: direkter Write scheitert (Auth/Regeln) → in Warteschlange legen,
+      // Offline-first: direkter Write scheitert (Auth/Regeln) â†’ in Warteschlange legen,
       // Daten sind bereits lokal + via saveSession gesichert. Kein Blockade-Fehler.
-      console.warn(`Direkter DB-Write ${updated.id} abgelehnt – wird über Warteschlange nachgespielt:`, e?.message || e);
+      console.warn(`Direkter DB-Write ${updated.id} abgelehnt â€“ wird Ã¼ber Warteschlange nachgespielt:`, e?.message || e);
       enqueueSyncOperation('training_sessions', 'id', 'SET', updated.id, updated).catch(() => {});
     }
     return updated;
   };
 
-  // Einheit anpassen — setzt Datum, Wochentag, Ort, Stufe, Intensität, Schwerpunkt, Dauer
+  // Einheit anpassen â€” setzt Datum, Wochentag, Ort, Stufe, IntensitÃ¤t, Schwerpunkt, Dauer
   const applyPlanToCurrentSession = async (tag: TagesPlan, dayIndex: number) => {
     if (!localSession) return;
     const dateBase = new Date(KW_START_DATES[weekIndex] || KW_START_DATES[0]);
@@ -1295,12 +1295,12 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       setLocalSession(saved);
       onSelectSession(saved.id);
       const stufe = BELASTUNGS_STUFEN[tag.stufe];
-      setNotification(`${tag.weekday} · ${dateStr}: Stufe ${tag.stufe} — ${stufe?.label || ''} | ${tag.schwerpunkt}`);
+      setNotification(`${tag.weekday} Â· ${dateStr}: Stufe ${tag.stufe} â€” ${stufe?.label || ''} | ${tag.schwerpunkt}`);
       setTimeout(() => setNotification(null), 3000);
     }
   };
 
-  // ── Inhalte wiederfinden: Der Bug hat Inhalte nicht gelöscht, sondern verschoben/überschrieben.
+  // â”€â”€ Inhalte wiederfinden: Der Bug hat Inhalte nicht gelÃ¶scht, sondern verschoben/Ã¼berschrieben.
   //    Diese Helfer suchen ALLE Sessions mit nicht-leerem Inhalt, damit der Nutzer den
   //    passenden (Kollegen-)Inhalt manuell der Einheit 08.09 zuordnen kann.
   const contentFields = (s: TrainingSession): Record<string, string | readonly string[]> => {
@@ -1368,8 +1368,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       onSelectSession(restored.id);
       setIsEditing(true);
       setFinderOpen(false);
-      setHealStatus(`08.09 wiederhergestellt – Inhalt übernommen aus ${donor.id} (${donor.date || 'ohne Datum'}). Spender blieb erhalten.`);
-      setNotification(`08.09.2026: Inhalt aus ${donor.date || donor.id} übernommen.`);
+      setHealStatus(`08.09 wiederhergestellt â€“ Inhalt Ã¼bernommen aus ${donor.id} (${donor.date || 'ohne Datum'}). Spender blieb erhalten.`);
+      setNotification(`08.09.2026: Inhalt aus ${donor.date || donor.id} Ã¼bernommen.`);
     } catch (e: any) {
       setHealStatus(`Fehler beim Wiederherstellen: ${e?.message || e}`);
     } finally {
@@ -1378,24 +1378,24 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }
   };
 
-  // ⭐ WIEDERHERSTELLUNG DER 3 FRÜHEREN EINHEITEN (02.09.2026 Mi, 09.09.2026 Mi, 10.09.2026 Do).
+  // â­ WIEDERHERSTELLUNG DER 3 FRÃœHEREN EINHEITEN (02.09.2026 Mi, 09.09.2026 Mi, 10.09.2026 Do).
   // Strategie: 1) Falls eine Version mit echtem Inhalt in training_sessions_history existiert, wird diese
-  // übernommen. 2) Sonst wird der letzte bekannte volle Stand des 10.09. (Stand aus dem
-  // FC_Auggen_Backup_2026-09-22.json, ID 1777412459462) als Quelle verwendet – NICHT als inhaltlicher
-  // Kopierfehler, sondern als bestmögliche Wiederherstellung des früheren Zustands.
+  // Ã¼bernommen. 2) Sonst wird der letzte bekannte volle Stand des 10.09. (Stand aus dem
+  // FC_Auggen_Backup_2026-09-22.json, ID 1777412459462) als Quelle verwendet â€“ NICHT als inhaltlicher
+  // Kopierfehler, sondern als bestmÃ¶gliche Wiederherstellung des frÃ¼heren Zustands.
   const BACKUP_QUELLE_1009 = {
-    warmup: "\n1.\nkurzes individuelles Warm up was jeder benötigt. Kurze knackige Stabi Übungen\n\n\n2. \n\nGruppenarbeit 4-5 Gruppen jonglieren",
-    main1: "\n\n\tTorabschlusswettbewerb\t\t\t\n\t\t\t\t\n1\tFlügel \t\t\t\n\t\t\t\t\n2 Zentrum \t\t\t\n\nOption 2 gegen 1 Flügel mit alle \n",
-    main2: "Aufbau-Spielform (4-3-3)\t\t\t\nim 9gegen 8 / immer Wechsel \t\t\t\nsauber durchspielen \t\t\t\nPositionsspiel+ Räume suchen und finden \t\t\t\nVariabel im Aufbau \t\t\t\n\t\t\t\n DEF Team  Salem \t\t\t\nAmin gegen zustellen und aus dem Spiel. \t\t\t\n",
+    warmup: "\n1.\nkurzes individuelles Warm up was jeder benÃ¶tigt. Kurze knackige Stabi Ãœbungen\n\n\n2. \n\nGruppenarbeit 4-5 Gruppen jonglieren",
+    main1: "\n\n\tTorabschlusswettbewerb\t\t\t\n\t\t\t\t\n1\tFlÃ¼gel \t\t\t\n\t\t\t\t\n2 Zentrum \t\t\t\n\nOption 2 gegen 1 FlÃ¼gel mit alle \n",
+    main2: "Aufbau-Spielform (4-3-3)\t\t\t\nim 9gegen 8 / immer Wechsel \t\t\t\nsauber durchspielen \t\t\t\nPositionsspiel+ RÃ¤ume suchen und finden \t\t\t\nVariabel im Aufbau \t\t\t\n\t\t\t\n DEF Team  Salem \t\t\t\nAmin gegen zustellen und aus dem Spiel. \t\t\t\n",
     closing: "Abschlussspiel 2x 10 min mit Pause \n\nTemas siehe Bild \n\nFormation Analog MA-Plan "
   };
   const restoreFromHistoryOrBackup = async (iso: string, weekday: string, backupSource: { warmup: string; main1: string; main2: string; closing: string } | null): Promise<string | null> => {
     try {
       const existing = sessions.find((s: any) => s.date === iso);
-      // Bestehende Einheit mit eigenem Inhalt NICHT anfassen – nur leere wiederherstellen.
-      if (existing && !needsContentFill(existing)) return 'bereits gefüllt';
+      // Bestehende Einheit mit eigenem Inhalt NICHT anfassen â€“ nur leere wiederherstellen.
+      if (existing && !needsContentFill(existing)) return 'bereits gefÃ¼llt';
       const targetId = existing ? existing.id : `gen_${iso}`;
-      // 1) Zuerst in der Versions-History nach einer gefüllten Version suchen.
+      // 1) Zuerst in der Versions-History nach einer gefÃ¼llten Version suchen.
       let historyRestored: TrainingSession | null = null;
       try {
         const q = query(
@@ -1416,7 +1416,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           }
         }
       } catch (e: any) {
-        console.warn('History-Restore für', iso, 'fehlgeschlagen:', e?.message || e);
+        console.warn('History-Restore fÃ¼r', iso, 'fehlgeschlagen:', e?.message || e);
       }
       const donor = historyRestored || (backupSource ? { content: backupSource } as TrainingSession : null);
       if (!donor) return null;
@@ -1460,20 +1460,20 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       { iso: '2026-09-09', weekday: 'Mittwoch', src: BACKUP_QUELLE_1009 },
       { iso: '2026-09-10', weekday: 'Donnerstag', src: BACKUP_QUELLE_1009 }
     ];
-    // Mittwoch/Sonntag werden nicht automatisch neu angelegt – auch nicht über
+    // Mittwoch/Sonntag werden nicht automatisch neu angelegt â€“ auch nicht Ã¼ber
     // die historische Wiederherstellung. Bestehende Mittwochseinheiten mit
-    // Inhalt bleiben davon unberührt.
+    // Inhalt bleiben davon unberÃ¼hrt.
     const targets = allTargets.filter(t => !isBlockedTrainingWeekday(t.iso));
     const results: string[] = [];
     for (const t of targets) {
       if (isDeletedDate(t.iso)) {
-        results.push(`${t.iso}: bewusst gelöscht – nicht wiederhergestellt`);
+        results.push(`${t.iso}: bewusst gelÃ¶scht â€“ nicht wiederhergestellt`);
         continue;
       }
       const r = await restoreFromHistoryOrBackup(t.iso, t.weekday, t.src);
       results.push(`${t.iso}: ${r}`);
     }
-    setHealStatus(`Wiederherstellung: ${results.join(' · ')}`);
+    setHealStatus(`Wiederherstellung: ${results.join(' Â· ')}`);
   };
 
   // Woche synchronisieren (nur exaktes Datum: bestehende Einheiten anreichern, fehlende neu anlegen)
@@ -1486,9 +1486,9 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       const targetDate = new Date(wkBase);
       targetDate.setDate(wkBase.getDate() + dayIndex);
       const targetIso = targetDate.toISOString().split('T')[0];
-      // Sonntag/Mittwoch werden grundsätzlich nicht (neu) angelegt.
+      // Sonntag/Mittwoch werden grundsÃ¤tzlich nicht (neu) angelegt.
       if (isBlockedTrainingWeekday(targetIso)) return;
-      // Bewusster Eingriff des Trainers: gelöschte Termine hier wieder aktivieren.
+      // Bewusster Eingriff des Trainers: gelÃ¶schte Termine hier wieder aktivieren.
       unmarkDatesDeleted([targetIso]);
       upsertForDate(targetIso, tag, true).catch((e: any) => setHealStatus(`Fehler beim Anlegen ${targetIso}: ${e?.message || e}`));
       synced++;
@@ -1501,15 +1501,15 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const POSITIONS_PROFILE = [
     { pos: 'Innenverteidiger (IV)', stufen: [5, 7, 6, 7, 0, 3, 9], farbe: '#3B82F6' },
     { pos: 'Zentrales Mittelfeld (ZM)', stufen: [6, 8, 5, 8, 0, 3, 9], farbe: '#F59E0B' },
-    { pos: 'Außenverteidiger (AV)', stufen: [6, 9, 5, 7, 0, 3, 9], farbe: '#10B981' },
-    { pos: 'Flügelstürmer (RA/LA)', stufen: [7, 9, 5, 7, 0, 2, 9], farbe: '#EF4444' },
-    { pos: 'Stürmer (ST)', stufen: [7, 8, 5, 6, 0, 2, 9], farbe: '#8B5CF6' },
+    { pos: 'AuÃŸenverteidiger (AV)', stufen: [6, 9, 5, 7, 0, 3, 9], farbe: '#10B981' },
+    { pos: 'FlÃ¼gelstÃ¼rmer (RA/LA)', stufen: [7, 9, 5, 7, 0, 2, 9], farbe: '#EF4444' },
+    { pos: 'StÃ¼rmer (ST)', stufen: [7, 8, 5, 6, 0, 2, 9], farbe: '#8B5CF6' },
     { pos: 'Torwart (TW)', stufen: [4, 6, 5, 6, 0, 3, 8], farbe: '#6B7280' },
   ];
   const TAGE_KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
   // Jahresplan & Saisonkalender 2026/2027: echte Pflicht-/Testspiele (den Pflichtspielen
-  // aus dem Jahresplan/Saisonkalender folgen) für die Wochen- und Block-Planung.
+  // aus dem Jahresplan/Saisonkalender folgen) fÃ¼r die Wochen- und Block-Planung.
   const allMatchesSorted = useMemo(() => {
     const all = [...(competitiveMatches || []), ...(testMatches || [])]
       .filter((m: any) => m && m.date)
@@ -1546,8 +1546,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   };
   const nextMatchWeekIdx = nextMatch ? weekIdxForDate(toNoonDate(nextMatch)) : null;
 
-  // ═══ 2–4-WOCHEN-BLOCK (Periodisierung) ═══
-  // Zusatz-Modus: mehrere Wochen als zusammenhängenden Block planen.
+  // â•â•â• 2â€“4-WOCHEN-BLOCK (Periodisierung) â•â•â•
+  // Zusatz-Modus: mehrere Wochen als zusammenhÃ¤ngenden Block planen.
   const [blockMode, setBlockMode] = useState<boolean>(() => { try { return localStorage.getItem('fca_trainingplan_block_mode') === '1'; } catch { return false; } });
   const [blockWeeks, setBlockWeeks] = useState<2 | 3 | 4>(() => { try { const v = Number(localStorage.getItem('fca_trainingplan_block_weeks')); return v === 2 || v === 3 ? v as 2 | 3 : 4; } catch { return 4; } });
   const [blockStartWeek, setBlockStartWeek] = useState<number>(() => loadIdx('fca_trainingplan_block_start', currentWeekIdx));
@@ -1556,7 +1556,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   useEffect(() => { try { localStorage.setItem('fca_trainingplan_block_start', String(blockStartWeek)); } catch { /* ignore */ } }, [blockStartWeek]);
 
   // Automatische Ausrichtung an Jahresplan/Saisonkalender: Der Block endet in der Woche
-  // des nächsten echten Pflichtspiels (letzte Woche = "Taper / Spiel").
+  // des nÃ¤chsten echten Pflichtspiels (letzte Woche = "Taper / Spiel").
   const anchorBlockToNextMatch = () => {
     if (nextMatchWeekIdx === null) {
       setNotification('Kein kommendes Pflichtspiel im Kalender gefunden.');
@@ -1565,25 +1565,25 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }
     const target = Math.max(0, Math.min(KW_START_DATES.length - 1, nextMatchWeekIdx - (blockWeeks - 1)));
     setBlockStartWeek(target);
-    setNotification(`Block auf Pflichtspiel ${formatMatchLabel(nextMatch)} (${KW_LABELS[nextMatchWeekIdx]}) ausgerichtet — letzte Blockwoche = Spielwoche.`);
+    setNotification(`Block auf Pflichtspiel ${formatMatchLabel(nextMatch)} (${KW_LABELS[nextMatchWeekIdx]}) ausgerichtet â€” letzte Blockwoche = Spielwoche.`);
     setTimeout(() => setNotification(null), 4000);
   };
 
   // Periodisierungs-Themen je Woche im Block (aufbauend)
   const BLOCK_THEMES = [
-    { name: 'Woche 1 · Grundlage', focus: 'Technik & Kondition', stufenFaktor: 0.85, farbe: '#10B981' },
-    { name: 'Woche 2 · Aufbau', focus: 'Spielstruktur & Taktik', stufenFaktor: 1.0, farbe: '#F59E0B' },
-    { name: 'Woche 3 · Intensivierung', focus: 'Tempo, Pressing & Wettkampf', stufenFaktor: 1.15, farbe: '#EF4444' },
-    { name: 'Woche 4 · Taper / Spiel', focus: 'Regeneration & Abschluss', stufenFaktor: 0.9, farbe: '#8B5CF6' },
+    { name: 'Woche 1 Â· Grundlage', focus: 'Technik & Kondition', stufenFaktor: 0.85, farbe: '#10B981' },
+    { name: 'Woche 2 Â· Aufbau', focus: 'Spielstruktur & Taktik', stufenFaktor: 1.0, farbe: '#F59E0B' },
+    { name: 'Woche 3 Â· Intensivierung', focus: 'Tempo, Pressing & Wettkampf', stufenFaktor: 1.15, farbe: '#EF4444' },
+    { name: 'Woche 4 Â· Taper / Spiel', focus: 'Regeneration & Abschluss', stufenFaktor: 0.9, farbe: '#8B5CF6' },
   ];
 
-  // Basis-Woche des aktiven Spieltagstyps (thematisch) — für Stufen-Rotation
+  // Basis-Woche des aktiven Spieltagstyps (thematisch) â€” fÃ¼r Stufen-Rotation
   const basePlan: WochenPlan | null = (currentWeekPlans[templateIndexForWeek(blockStartWeek)] || currentWeekPlans[0] || null);
 
-  // Eigenständige Wochenplan-Rotation im Block: Stufen je Woche anheben/abflachen,
+  // EigenstÃ¤ndige Wochenplan-Rotation im Block: Stufen je Woche anheben/abflachen,
   // ohne die Spieltag-Vorlagen zu mutieren. Bearbeitbar per State.
-  // Echte Pflichtspiele aus Jahresplan/Saisonkalender überlagern die Vorlagen:
-  // Spieltage = tatsächlicher Match-Tag mit Gegner, spielfreie Wochen bekommen "Frei".
+  // Echte Pflichtspiele aus Jahresplan/Saisonkalender Ã¼berlagern die Vorlagen:
+  // Spieltage = tatsÃ¤chlicher Match-Tag mit Gegner, spielfreie Wochen bekommen "Frei".
   const [blockPlans, setBlockPlans] = useState<WochenPlan[]>([]);
   const buildBlockPlans = (): WochenPlan[] => {
     if (!basePlan) return [];
@@ -1604,12 +1604,12 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
             stufe: 0,
             dauer: 'SPIELTAG',
             schwerpunkt: formatMatchLabel(realMatch),
-            inhalt: `SPIELTAG — ${formatMatchLabel(realMatch)}`,
+            inhalt: `SPIELTAG â€” ${formatMatchLabel(realMatch)}`,
             uhrzeit: realMatch.kickoff || realMatch.uhrzeit || t.uhrzeit || '15:00',
           };
         }
         if (t.stufe === 0) {
-          if (weekMatches.length === 0) return { ...t, schwerpunkt: 'Spielfrei', inhalt: 'Spielfrei — kein Pflichtspiel im Kalender' };
+          if (weekMatches.length === 0) return { ...t, schwerpunkt: 'Spielfrei', inhalt: 'Spielfrei â€” kein Pflichtspiel im Kalender' };
           return { ...t, schwerpunkt: 'Spielfrei', inhalt: 'Kein Spiel an diesem Tag' };
         }
         const newStufe = Math.max(1, Math.min(9, Math.round(t.stufe * theme.stufenFaktor)));
@@ -1623,7 +1623,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockStartWeek, blockWeeks, currentWeekPlans, allMatchesSorted]);
 
-  // Block-Tag bearbeiten: Stufe ändern
+  // Block-Tag bearbeiten: Stufe Ã¤ndern
   const changeBlockDayStufe = (wIdx: number, dayIndex: number, stufe: number) => {
     setBlockPlans((prev) => prev.map((plan, wi) => {
       if (wi !== wIdx) return plan;
@@ -1632,7 +1632,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }));
   };
 
-  // Block-Tag bearbeiten: Schwerpunkt/Fokus ändern
+  // Block-Tag bearbeiten: Schwerpunkt/Fokus Ã¤ndern
   const changeBlockDayFocus = (wIdx: number, dayIndex: number, schwerpunkt: string) => {
     setBlockPlans((prev) => prev.map((plan, wi) => {
       if (wi !== wIdx) return plan;
@@ -1650,7 +1650,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }));
   };
 
-  // Einzelnen Block-Tag in die konkrete Session übernehmen (eigenes Datum, eigene ID!)
+  // Einzelnen Block-Tag in die konkrete Session Ã¼bernehmen (eigenes Datum, eigene ID!)
   const applyBlockDayToSession = async (wIdx: number, tag: TagesPlan, dayIndex: number) => {
     if (!localSession) return;
     const wkBase = new Date(KW_START_DATES[(blockStartWeek + wIdx) % KW_START_DATES.length] || KW_START_DATES[0]);
@@ -1663,13 +1663,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       setLocalSession(saved);
       onSelectSession(saved.id);
       const stufe = BELASTUNGS_STUFEN[tag.stufe];
-      setNotification(`KW ${wIdx + 1} · ${tag.weekday} · ${iso}: Stufe ${tag.stufe} — ${stufe?.label || ''} | ${tag.schwerpunkt}`);
+      setNotification(`KW ${wIdx + 1} Â· ${tag.weekday} Â· ${iso}: Stufe ${tag.stufe} â€” ${stufe?.label || ''} | ${tag.schwerpunkt}`);
       setTimeout(() => setNotification(null), 3000);
     }
   };
 
-  // Gesamten Block (alle Wochen) in Sessions synchronisieren — jede Einheit mit eigener ID,
-  // bestehende Einheiten (mit Inhalten!) werden NIE überschrieben oder versetzt.
+  // Gesamten Block (alle Wochen) in Sessions synchronisieren â€” jede Einheit mit eigener ID,
+  // bestehende Einheiten (mit Inhalten!) werden NIE Ã¼berschrieben oder versetzt.
   const syncFullBlock = () => {
     const count = blockWeeks;
     const firstWeek = blockStartWeek;
@@ -1698,7 +1698,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     setTimeout(() => setNotification(null), 3000);
   };
 
-  // ═══════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   const handleDrillCategoryClick = (label: string) => {
     if (activeDrillCategory === label) {
@@ -1707,23 +1707,23 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }
     setActiveDrillCategory(label);
 
-    // Map new label → content field to load existing content
+    // Map new label â†’ content field to load existing content
     const fieldMap: Record<string, string> = {
-      'Aufwärmen / Aktivierung': 'warmup',
-      'Hauptteil 1 — Technik / Taktik': 'main1',
-      'Hauptteil 2 — Intensität / Spiel': 'main2',
+      'AufwÃ¤rmen / Aktivierung': 'warmup',
+      'Hauptteil 1 â€” Technik / Taktik': 'main1',
+      'Hauptteil 2 â€” IntensitÃ¤t / Spiel': 'main2',
       'Schluss / Cool-Down': 'closing',
     };
     const durationFieldMap: Record<string, string> = {
-      'Aufwärmen / Aktivierung': 'warmupDuration',
-      'Hauptteil 1 — Technik / Taktik': 'main1Duration',
-      'Hauptteil 2 — Intensität / Spiel': 'main2Duration',
+      'AufwÃ¤rmen / Aktivierung': 'warmupDuration',
+      'Hauptteil 1 â€” Technik / Taktik': 'main1Duration',
+      'Hauptteil 2 â€” IntensitÃ¤t / Spiel': 'main2Duration',
       'Schluss / Cool-Down': 'closingDuration',
     };
     const intensityMap: Record<string, string> = {
-      'Aufwärmen / Aktivierung': 'Leicht',
-      'Hauptteil 1 — Technik / Taktik': 'Mittel',
-      'Hauptteil 2 — Intensität / Spiel': 'Hoch',
+      'AufwÃ¤rmen / Aktivierung': 'Leicht',
+      'Hauptteil 1 â€” Technik / Taktik': 'Mittel',
+      'Hauptteil 2 â€” IntensitÃ¤t / Spiel': 'Hoch',
       'Schluss / Cool-Down': 'Leicht',
     };
 
@@ -1746,9 +1746,9 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     } else {
       // Template laden
       const legacyMap: Record<string, string> = {
-        'Aufwärmen / Aktivierung': 'Aufwärmen',
-        'Hauptteil 1 — Technik / Taktik': 'Technik-Drill',
-        'Hauptteil 2 — Intensität / Spiel': 'Sprint-Training',
+        'AufwÃ¤rmen / Aktivierung': 'AufwÃ¤rmen',
+        'Hauptteil 1 â€” Technik / Taktik': 'Technik-Drill',
+        'Hauptteil 2 â€” IntensitÃ¤t / Spiel': 'Sprint-Training',
         'Schluss / Cool-Down': 'Cool-Down',
       };
       const templateKey = legacyMap[label] || label;
@@ -1768,12 +1768,12 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const handleSaveDrillContent = async () => {
     if (!localSession || !activeDrillCategory) return;
     const catMap: Record<string, keyof TrainingSession['content']> = {
-      'Aufwärmen / Aktivierung': 'warmup',
-      'Hauptteil 1 — Technik / Taktik': 'main1',
-      'Hauptteil 2 — Intensität / Spiel': 'main2',
+      'AufwÃ¤rmen / Aktivierung': 'warmup',
+      'Hauptteil 1 â€” Technik / Taktik': 'main1',
+      'Hauptteil 2 â€” IntensitÃ¤t / Spiel': 'main2',
       'Schluss / Cool-Down': 'closing',
       // Legacy fallback
-      'Aufwärmen': 'warmup',
+      'AufwÃ¤rmen': 'warmup',
       'Technik-Drill': 'main1',
       'Sprint-Training': 'main2',
       'Taktik-Spiel': 'main1',
@@ -1800,13 +1800,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     };
     setLocalSession(updated);
     await saveSession(updated);
-    setNotification(`${activeDrillCategory} — Erfolgreich gespeichert!`);
+    setNotification(`${activeDrillCategory} â€” Erfolgreich gespeichert!`);
     setTimeout(() => setNotification(null), 3000);
   };
 
   const handleGenerateTrainingPlan = async () => {
     if (isBlockedTrainingWeekday(new Date())) {
-      setNotification('Sonntag und Mittwoch sind für Trainings gesperrt – es wurde kein Plan erstellt.');
+      setNotification('Sonntag und Mittwoch sind fÃ¼r Trainings gesperrt â€“ es wurde kein Plan erstellt.');
       setTimeout(() => setNotification(null), 4000);
       return;
     }
@@ -1881,7 +1881,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           setNotification(`Hochladen: ${i + 1}/${fileList.length} - ${file.name}`);
           
           if (file.size > 700 * 1024) {
-              setNotification(`Upps! ${file.name} ist zu groß. Max 700KB erlaubt.`);
+              setNotification(`Upps! ${file.name} ist zu groÃŸ. Max 700KB erlaubt.`);
               await new Promise(r => setTimeout(r, 2000));
               continue;
           }
@@ -1918,7 +1918,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
               setLocalSession(updatedSession as any);
               setNotification("Erfolgreich hochgeladen & zugewiesen!");
           } else {
-              setNotification(`${successCount} Dokument(e) erfolgreich zur Bibliothek hinzugefügt!`);
+              setNotification(`${successCount} Dokument(e) erfolgreich zur Bibliothek hinzugefÃ¼gt!`);
           }
       } else {
           setNotification("Keine Dokumente hochgeladen.");
@@ -1947,7 +1947,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     setUndoStack(nextUndoStack);
     setLocalSession(previousState);
     saveSession(previousState);
-    setNotification("Änderung rückgängig gemacht");
+    setNotification("Ã„nderung rÃ¼ckgÃ¤ngig gemacht");
     setTimeout(() => setNotification(null), 2000);
   };
 
@@ -1961,7 +1961,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     setRedoStack(nextRedoStack);
     setLocalSession(nextState);
     saveSession(nextState);
-    setNotification("Änderung wiederhergestellt");
+    setNotification("Ã„nderung wiederhergestellt");
     setTimeout(() => setNotification(null), 2000);
   };
 
@@ -1971,7 +1971,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     const restored = JSON.parse(JSON.stringify(initialSessionSnapshot));
     setLocalSession(restored);
     saveSession(restored);
-    setNotification("Ursprünglicher Stand wiederhergestellt");
+    setNotification("UrsprÃ¼nglicher Stand wiederhergestellt");
     setTimeout(() => setNotification(null), 2000);
   };
 
@@ -2003,7 +2003,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     setManualPlayerName('');
     setManualPlayerPos('');
     setManualPlayerCategory('player'); // Reset to default
-    setNotification(`${trimmed} hinzugefügt`);
+    setNotification(`${trimmed} hinzugefÃ¼gt`);
     setTimeout(() => setNotification(null), 2000);
   };
 
@@ -2018,10 +2018,10 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     if (['trainer', 'co-trainer', 'tw-trainer', 'athletik', 'coach'].includes(c)) return 'coach';
     
     // Medical
-    if (['physio', 'medizinisch', 'medical', 'arzt', 'ärztlich'].includes(c)) return 'medical';
+    if (['physio', 'medizinisch', 'medical', 'arzt', 'Ã¤rztlich'].includes(c)) return 'medical';
     
     // Staff / Funktionsteam
-    if (['betreuer', 'teammanager', 'funktionär', 'staff'].includes(c)) return 'staff';
+    if (['betreuer', 'teammanager', 'funktionÃ¤r', 'staff'].includes(c)) return 'staff';
     
     return c;
   };
@@ -2135,13 +2135,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       date: missingDate,
       weekday: today.toLocaleDateString('de-DE', { weekday: 'long' }),
       group: 'FC Auggen',
-      load: '40–50 %',
+      load: '40â€“50 %',
       loadLevel: 1,
-      duration: '0–10 min',
+      duration: '0â€“10 min',
       weeklyFocus: '',
       sessionFocus: '',
       trainer: 'Amin, marcel',
-      intensity: '40–50 %',
+      intensity: '40â€“50 %',
       status: 'Geplant',
       opponent: '',
       location: 'Auggen',
@@ -2180,7 +2180,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const [historyCount, setHistoryCount] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(false);
 
-  // Verlauf der AUSGEWÄHLTEN Einheit laden (jede Änderung wird minutengenau archiviert)
+  // Verlauf der AUSGEWÃ„HLTEN Einheit laden (jede Ã„nderung wird minutengenau archiviert)
   const loadHistory = async (itemId: string, quiet = false) => {
     if (!itemId) { setHistoryEntries([]); setHistoryCount(0); return; }
     if (!quiet) setHistoryLoading(true);
@@ -2223,7 +2223,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }
   }, [showHistory, localSession?.id]);
 
-  // Heutigen Stand ALLER Einheiten als Version sichern (einmaliger Klick → jede Einheit hat sofort eine Version)
+  // Heutigen Stand ALLER Einheiten als Version sichern (einmaliger Klick â†’ jede Einheit hat sofort eine Version)
   const seedBaselineVersions = async (): Promise<number> => {
     let done = 0;
     const ts = Date.now();
@@ -2247,7 +2247,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     return done;
   };
 
-  // Eine gespeicherte Version WIEDERHERSTELLEN (Datensatz wird mit dem archivierten Stand überschrieben)
+  // Eine gespeicherte Version WIEDERHERSTELLEN (Datensatz wird mit dem archivierten Stand Ã¼berschrieben)
   const restoreHistoryVersion = async (entry: { id: string; readable: string; data: any }) => {
     if (!localSession) return;
     setHistoryLoading(true);
@@ -2294,24 +2294,24 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       }
     }
     if (errors > 0) {
-      setHealStatus(`${errors} Einheit(en) konnten NICHT gespeichert werden – Berechtigung/Regeln prüfen.`);
+      setHealStatus(`${errors} Einheit(en) konnten NICHT gespeichert werden â€“ Berechtigung/Regeln prÃ¼fen.`);
     }
     return created;
   };
-  // Leere Einheiten (kein eigener Trainingsinhalt) nachträglich aus den passenden
-  // Wochenplan-Vorlagen befüllen. Nur Einheiten, deren Datum eine Vorlage hat, werden
-  // angefasst – bestehender Inhalt bleibt garantiert erhalten (needsContentFill).
+  // Leere Einheiten (kein eigener Trainingsinhalt) nachtrÃ¤glich aus den passenden
+  // Wochenplan-Vorlagen befÃ¼llen. Nur Einheiten, deren Datum eine Vorlage hat, werden
+  // angefasst â€“ bestehender Inhalt bleibt garantiert erhalten (needsContentFill).
   // Einheiten ohne eigene Vorlage (z. B. Sonntag nach Spieltag oder Sommertermin) erhalten
-  // einen generischen, domänenlogisch passenden Regenerations-/Trainingsinhalt.
+  // einen generischen, domÃ¤nenlogisch passenden Regenerations-/Trainingsinhalt.
   const fallbackInhaltForEmpty = (s: TrainingSession, iso: string): string => {
     const d = new Date((iso || '') + 'T12:00:00');
-    const day = d.getDay(); // 0=So … 6=Sa
+    const day = d.getDay(); // 0=So â€¦ 6=Sa
     const dow = d.toLocaleDateString('de-DE', { weekday: 'long' });
     const loadLevel = Number((s as any).loadLevel) || 0;
     const regenerativ = dow === 'Sonntag' || loadLevel <= 3;
     return regenerativ
-      ? 'Lockeres Auslaufen 15–20 Min | Dehnung & Mobilisation | Regeneration – keine Sprint-/Krafteinheiten | Feedback & Vorschau nächste Woche'
-      : 'Aufwärmen 15 Min: Mobilisation + kurzes Passspiel | Technik-Schwerpunkt (Passen, Ballannahme, Dribbling) | Spielform 8v8 | Abschluss: Rondo + Cool-Down';
+      ? 'Lockeres Auslaufen 15â€“20 Min | Dehnung & Mobilisation | Regeneration â€“ keine Sprint-/Krafteinheiten | Feedback & Vorschau nÃ¤chste Woche'
+      : 'AufwÃ¤rmen 15 Min: Mobilisation + kurzes Passspiel | Technik-Schwerpunkt (Passen, Ballannahme, Dribbling) | Spielform 8v8 | Abschluss: Rondo + Cool-Down';
   };
   const fillEmptyUnits = async (): Promise<number> => {
     let filled = 0;
@@ -2320,7 +2320,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       if (!needsContentFill(s)) continue;
       const iso = toIsoDate((s as any).date);
       if (!iso) continue;
-      // Keine Befüllung an Sonntag/Mittwoch – dort entstehen keine Einheiten.
+      // Keine BefÃ¼llung an Sonntag/Mittwoch â€“ dort entstehen keine Einheiten.
       if (isBlockedTrainingWeekday(iso)) continue;
       const d = new Date(iso + 'T12:00:00');
       if (isNaN(d.getTime())) continue;
@@ -2337,7 +2337,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           continue;
         }
       }
-      // Keine passende Vorlage (Sonntag, Sommertermin) → generischer, konservativer Fallback.
+      // Keine passende Vorlage (Sonntag, Sommertermin) â†’ generischer, konservativer Fallback.
       const fallbackTag: TagesPlan = {
         weekday: d.toLocaleDateString('de-DE', { weekday: 'long' }),
         stufe: 3,
@@ -2354,7 +2354,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       }
     }
     if (errors > 0) {
-      setHealStatus(`${errors} Einheit(en) konnten NICHT befüllt werden – Berechtigung/Regeln prüfen.`);
+      setHealStatus(`${errors} Einheit(en) konnten NICHT befÃ¼llt werden â€“ Berechtigung/Regeln prÃ¼fen.`);
     }
     return filled;
   };
@@ -2364,20 +2364,20 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     healCurrentWeekRef.current = true;
     healCurrentWeek().then(async (created) => {
       // Garantierte Erzeugung der Einheit Di 08.09.2026 (Pressing & Gegenpressing, Stufe 8, 90 Min)
-      // Falls sie NICHT existiert, wird sie deterministisch angelegt – erscheint dann zwischen
+      // Falls sie NICHT existiert, wird sie deterministisch angelegt â€“ erscheint dann zwischen
       // Fr 04.09.2026 und Do 10.09.2026 in der Einheitenliste.
       const has0809 = sessions.some((s: any) => s.date === '2026-09-08');
       if (!has0809 && !isDeletedDate('2026-09-08')) {
         try {
           await upsertForDate('2026-09-08', { weekday: 'Dienstag', stufe: 8, dauer: '90 Min', schwerpunkt: 'Pressing & Gegenpressing', uhrzeit: '18:45', inhalt: '' });
-          setHealStatus('Einheit Di., 08.09.2026 wurde angelegt: Pressing & Gegenpressing · Stufe 8 · 90 Min.');
+          setHealStatus('Einheit Di., 08.09.2026 wurde angelegt: Pressing & Gegenpressing Â· Stufe 8 Â· 90 Min.');
         } catch (e: any) {
           setHealStatus(`Di., 08.09.2026 konnte NICHT angelegt werden: ${e?.message || e}`);
         }
       } else if (created === 0) {
-        setHealStatus('Aktuelle Woche vollständig – nichts anzulegen.');
+        setHealStatus('Aktuelle Woche vollstÃ¤ndig â€“ nichts anzulegen.');
       }
-      // Die 3 früheren Einheiten (02.09 Mi, 09.09 Mi, 10.09 Do) automatisch wiederherstellen
+      // Die 3 frÃ¼heren Einheiten (02.09 Mi, 09.09 Mi, 10.09 Do) automatisch wiederherstellen
       restoreThreeUnits();
     });
   }, [sessions]);
@@ -2404,7 +2404,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }
   }, [selectedSessionId, sessions, isEditing, players]);
 
-  // Lazy-Load: Bilder einer geöffneten Einheit aus training_session_images holen
+  // Lazy-Load: Bilder einer geÃ¶ffneten Einheit aus training_session_images holen
   // und in localSession einmischen (Original-Doc bleibt unangetastet).
   useEffect(() => {
     if (!selectedSessionId) return;
@@ -2519,7 +2519,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
 
         if (slot) {
           updateContent(slot, text);
-          setNotification("Text eingefügt");
+          setNotification("Text eingefÃ¼gt");
         }
       }
       
@@ -2554,7 +2554,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }
   }, [localSession?.players, isEditing, lastSavedSquad, setLastSavedSquad]);
 
-  // Ähnliche vergangene Einheiten erkennen (Analyse-Engine-Hinweis "Du hast das mal gehabt")
+  // Ã„hnliche vergangene Einheiten erkennen (Analyse-Engine-Hinweis "Du hast das mal gehabt")
   const similarSessions = useMemo(() => {
     if (!localSession || sessions.length <= 1) return [];
     const currentTokens = tokenize(localSession.weeklyFocus + ' ' + localSession.sessionFocus + ' ' + sessionText(localSession));
@@ -2602,10 +2602,10 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     deduplicateSessionPlayers(entries || [], players).filter(entry => !!matchPlayerToMaster(entry, players));
 
   /**
-   * Exakt die Teilnehmer der letzten REGULÄREN Trainingseinheit – kein Spieltag,
-   * kein freier Tag, kein bewusst gelöschter Termin, kein Sonntag/Mittwoch.
-   * Gefiltert gegen den aktiven Kader: neue Kaderspieler sind wählbar, aber
-   * nicht vorausgewählt.
+   * Exakt die Teilnehmer der letzten REGULÃ„REN Trainingseinheit â€“ kein Spieltag,
+   * kein freier Tag, kein bewusst gelÃ¶schter Termin, kein Sonntag/Mittwoch.
+   * Gefiltert gegen den aktiven Kader: neue Kaderspieler sind wÃ¤hlbar, aber
+   * nicht vorausgewÃ¤hlt.
    */
   const getParticipantsForNewSession = (beforeDate?: string | Date): any[] => {
     const lastSession = getLastRegularSession(
@@ -2619,9 +2619,9 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const getPlayersFromLastSession = (beforeDate?: string | Date): any[] =>
     getParticipantsForNewSession(beforeDate);
 
-  // Einmaliger, vom Nutzer ausgelöster Cleanup: ALLE Sonntagseinheiten und alle
-  // Mittwochseinheiten ohne konkrete Inhalte – rückwirkend und zukünftig.
-  // Montag bleibt unberührt; Mittwochseinheiten mit Übungen/Skizzen/Abläufen
+  // Einmaliger, vom Nutzer ausgelÃ¶ster Cleanup: ALLE Sonntagseinheiten und alle
+  // Mittwochseinheiten ohne konkrete Inhalte â€“ rÃ¼ckwirkend und zukÃ¼nftig.
+  // Montag bleibt unberÃ¼hrt; Mittwochseinheiten mit Ãœbungen/Skizzen/AblÃ¤ufen
   // bleiben erhalten. Das Flag wird erst nach Erfolg gesetzt, bei Fehlern kann
   // der Button erneut geklickt werden.
   const runTrainingCleanup = async () => {
@@ -2639,14 +2639,14 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       for (const s of deletable) {
         await deleteSession(s.id);
       }
-      // Erhaltene Mittwochseinheiten auch von der Löschsperre ausnehmen, damit
-      // sie weiterhin als Trainingsvorlage dienen können.
+      // Erhaltene Mittwochseinheiten auch von der LÃ¶schsperre ausnehmen, damit
+      // sie weiterhin als Trainingsvorlage dienen kÃ¶nnen.
       markDatesDeleted(targets.map(s => toIsoDate(s.date)).filter(iso => !keptDates.has(iso)));
       try { localStorage.setItem(CLEANUP_FLAG, 'done'); } catch { /* ignore */ }
       setCleanupCompleted(true);
       setShowCleanupConfirm(false);
       setNotification(
-        `${deletable.length} Einheit(en) an Sonntag/Mittwoch gelöscht und dauerhaft gesperrt. ` +
+        `${deletable.length} Einheit(en) an Sonntag/Mittwoch gelÃ¶scht und dauerhaft gesperrt. ` +
         `${keptWednesdays.length} Mittwochseinheit(en) mit konkreten Inhalten blieben erhalten.`
       );
     } catch (e) {
@@ -2669,8 +2669,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     setLocalSession(updated);
     saveSession(updated);
     setNotification(lastRegular
-      ? `Spieler der letzten regulären Einheit vom ${toIsoDate(lastRegular.date)} übernommen (nur aktiver Kader).`
-      : 'Keine reguläre Einheit als Vorlage gefunden – keine Spieler vorausgewählt.');
+      ? `Spieler der letzten regulÃ¤ren Einheit vom ${toIsoDate(lastRegular.date)} Ã¼bernommen (nur aktiver Kader).`
+      : 'Keine regulÃ¤re Einheit als Vorlage gefunden â€“ keine Spieler vorausgewÃ¤hlt.');
     setTimeout(() => setNotification(null), 3000);
   };
 
@@ -2701,7 +2701,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     try {
       const today = new Date();
       if (isBlockedTrainingWeekday(today)) {
-        setNotification('Sonntag und Mittwoch sind für Trainings gesperrt – es wurde keine Einheit erstellt.');
+        setNotification('Sonntag und Mittwoch sind fÃ¼r Trainings gesperrt â€“ es wurde keine Einheit erstellt.');
         setTimeout(() => setNotification(null), 4000);
         return;
       }
@@ -2712,13 +2712,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
         date: today.toISOString().split('T')[0],
         weekday: today.toLocaleDateString('de-DE', { weekday: 'long' }),
         group: 'FC Auggen',
-        load: '40–50 %',
+        load: '40â€“50 %',
         loadLevel: 1,
-        duration: '0–10 min',
+        duration: '0â€“10 min',
         weeklyFocus: '',
         sessionFocus: '',
         trainer: '',
-        intensity: '40–50 %',
+        intensity: '40â€“50 %',
         status: 'Geplant',
         opponent: '',
         location: 'Auggen',
@@ -2781,13 +2781,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
         date: dateStr,
         weekday,
         group: 'FC Auggen',
-        load: '40–50 %',
+        load: '40â€“50 %',
       loadLevel: 1,
-        duration: '0–10 min',
+        duration: '0â€“10 min',
         weeklyFocus: '',
         sessionFocus: '',
         trainer: 'Amin, marcel',
-        intensity: '40–50 %',
+        intensity: '40â€“50 %',
         status: 'Geplant',
         opponent: '',
         location: 'Auggen',
@@ -2830,7 +2830,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     
     const inheritedPlayers = getParticipantsForNewSession();
 
-    // Gelöschte Termine merken, damit die automatische Heilung sie nicht erneut anlegt.
+    // GelÃ¶schte Termine merken, damit die automatische Heilung sie nicht erneut anlegt.
     markDatesDeleted(sessions.map(s => String(s.date || '')).filter(Boolean));
 
     // Delete all existing sessions
@@ -2848,13 +2848,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       date: dateStr,
       weekday,
       group: 'FC Auggen',
-      load: '40–50 %',
+      load: '40â€“50 %',
       loadLevel: 1,
-      duration: '0–10 min',
+      duration: '0â€“10 min',
       weeklyFocus: '',
       sessionFocus: '',
       trainer: 'Amin, marcel',
-      intensity: '40–50 %',
+      intensity: '40â€“50 %',
       status: 'Geplant',
       opponent: '',
       location: 'Auggen',
@@ -2882,7 +2882,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     unmarkDatesDeleted([dateStr]);
     saveSession(newSession);
     onSelectSession(newSession.id);
-    setNotification('Alle Einheiten gelöscht. Start-Einheit (06.07.2026) erstellt.');
+    setNotification('Alle Einheiten gelÃ¶scht. Start-Einheit (06.07.2026) erstellt.');
     setTimeout(() => setNotification(null), 3000);
   };
 
@@ -2919,18 +2919,18 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
 
   const confirmDelete = async () => {
     if (!selectedSessionId) return;
-    // Datum merken, damit die automatische „Selbstheilung“ die Einheit nicht
-    // beim nächsten Laden mit derselben ID (gen_<Datum>) wieder anlegt.
+    // Datum merken, damit die automatische â€žSelbstheilungâ€œ die Einheit nicht
+    // beim nÃ¤chsten Laden mit derselben ID (gen_<Datum>) wieder anlegt.
     const target = sessions.find(s => s.id === selectedSessionId);
     if (target?.date) markDatesDeleted([String(target.date).slice(0, 10)]);
     setShowDeleteConfirm(false);
     try {
       await deleteSession(selectedSessionId);
       onSelectSession(null);
-      setNotification('Einheit gelöscht und dauerhaft entfernt.');
+      setNotification('Einheit gelÃ¶scht und dauerhaft entfernt.');
     } catch (e: any) {
-      console.error('Fehler beim Löschen der Trainingseinheit:', e);
-      setNotification(`Einheit konnte nicht gelöscht werden: ${e?.message || e}`);
+      console.error('Fehler beim LÃ¶schen der Trainingseinheit:', e);
+      setNotification(`Einheit konnte nicht gelÃ¶scht werden: ${e?.message || e}`);
     }
     setTimeout(() => setNotification(null), 4000);
   };
@@ -3033,7 +3033,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
             await navigator.clipboard.write([
               new ClipboardItem({ 'image/png': blob })
             ]);
-            setNotification("Bild in Zwischenablage kopiert! (Jetzt in WhatsApp einfügen)");
+            setNotification("Bild in Zwischenablage kopiert! (Jetzt in WhatsApp einfÃ¼gen)");
             setTimeout(() => setNotification(null), 4000);
             // We also trigger download as double insurance
           } catch (e) {
@@ -3099,7 +3099,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
 
   const handlePrint = () => {
     if (!localSession) {
-      setNotification("Keine Trainingseinheit ausgewählt. Bitte links eine Einheit anklicken.");
+      setNotification("Keine Trainingseinheit ausgewÃ¤hlt. Bitte links eine Einheit anklicken.");
       setTimeout(() => setNotification(null), 4000);
       return;
     }
@@ -3107,7 +3107,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     const isIframe = window.self !== window.top;
 
     if (isIframe) {
-      setNotification("Öffne Druckansicht im neuen Tab für zuverlässigen PDF-Druck...");
+      setNotification("Ã–ffne Druckansicht im neuen Tab fÃ¼r zuverlÃ¤ssigen PDF-Druck...");
       let opened = false;
       try {
         const printUrl = `${window.location.origin}${window.location.pathname}?tab=training_planning&session_id=${localSession.id}&print=true`;
@@ -3125,14 +3125,14 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }
 
     // DOM vorbereiten und SYNCHRON im User-Gesture drucken.
-    // Ein setTimeout() verwirft die User-Aktivation -> Chrome öffnet die
-    // Druckvorschau dann nicht bzw. hängt auf "wird vorbereitet".
+    // Ein setTimeout() verwirft die User-Aktivation -> Chrome Ã¶ffnet die
+    // Druckvorschau dann nicht bzw. hÃ¤ngt auf "wird vorbereitet".
     printInEditView();
   };
 
   const handleExportDocx = async () => {
     if (!localSession) {
-      setNotification("Keine Trainingseinheit ausgewählt.");
+      setNotification("Keine Trainingseinheit ausgewÃ¤hlt.");
       return;
     }
 
@@ -3193,13 +3193,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           new DocxTableRow({
             children: [
               createMetaCell("Ort", localSession.location || "-"),
-              createMetaCell("Intensität", BELASTUNGS_STUFEN[localSession.loadLevel || 5]?.intensity || localSession.intensity || "-"),
+              createMetaCell("IntensitÃ¤t", BELASTUNGS_STUFEN[localSession.loadLevel || 5]?.intensity || localSession.intensity || "-"),
             ],
           }),
           new DocxTableRow({
             children: [
               createMetaCell("T.-Gruppe", localSession.group),
-              createMetaCell("Belastung", `${localSession.loadLevel || 5}/9 — ${localSession.load}`),
+              createMetaCell("Belastung", `${localSession.loadLevel || 5}/9 â€” ${localSession.load}`),
             ],
           }),
           new DocxTableRow({
@@ -3251,7 +3251,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
         new DocxParagraph({
           children: [
             new DocxTextRun({ text: `Spieler: ${fieldPlayersCount}  |  `, size: 20 }),
-            new DocxTextRun({ text: `Torhüter: ${keepersCount}  |  `, size: 20 }),
+            new DocxTextRun({ text: `TorhÃ¼ter: ${keepersCount}  |  `, size: 20 }),
             new DocxTextRun({ text: `Staff: ${staffCount}  |  `, size: 20 }),
             new DocxTextRun({ text: `Gesamt (Sp.): ${totalCount}`, bold: true, size: 20 }),
           ],
@@ -3362,7 +3362,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       };
 
       // 5. Warmup
-      appendBlock("Erwärmung", localSession.content.warmupDuration, localSession.content.warmup, localSession.content.warmupImages);
+      appendBlock("ErwÃ¤rmung", localSession.content.warmupDuration, localSession.content.warmup, localSession.content.warmupImages);
 
       // 6. Main 1
       appendBlock("Hauptteil 1", localSession.content.main1Duration, localSession.content.main1, localSession.content.main1Images);
@@ -3459,11 +3459,11 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     setLocalSession(prev => (prev ? { ...prev, ...updates } : prev));
   };
 
-  // ── BELASTUNGSSTUFE ───────────────────────────────────────────────────────
-  // Quelle: grüner Balken "Belastungsdiagramm" (Stufe 1–9).
-  // Der gewählte Stufenwert wird an Intensität, Dauer und Belastungslabel
+  // â”€â”€ BELASTUNGSSTUFE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Quelle: grÃ¼ner Balken "Belastungsdiagramm" (Stufe 1â€“9).
+  // Der gewÃ¤hlte Stufenwert wird an IntensitÃ¤t, Dauer und Belastungslabel
   // weitergegeben. "Schwerpunkt Einheit" (sessionFocus) bleibt MANUELL und
-  // wird hier bewusst NICHT überschrieben.
+  // wird hier bewusst NICHT Ã¼berschrieben.
   const applyBelastungsStufe = (stufe: number) => {
     const s = BELASTUNGS_STUFEN[stufe];
     if (!s) return;
@@ -3475,10 +3475,10 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     } as Partial<TrainingSession>);
   };
 
-  // Aktuell gültiger Stufenwert der geöffneten Einheit (Fallback 5 = Standard)
+  // Aktuell gÃ¼ltiger Stufenwert der geÃ¶ffneten Einheit (Fallback 5 = Standard)
   const activeStufe = (localSession?.loadLevel || 5);
-  // Abgeleiteter Wert – immer konsistent zur gewählten Belastungsstufe
-  const derivedIntensity = BELASTUNGS_STUFEN[activeStufe]?.intensity || localSession?.intensity || '80–90 %';
+  // Abgeleiteter Wert â€“ immer konsistent zur gewÃ¤hlten Belastungsstufe
+  const derivedIntensity = BELASTUNGS_STUFEN[activeStufe]?.intensity || localSession?.intensity || '80â€“90 %';
 
 
   const calculateTotalDuration = () => {
@@ -3498,7 +3498,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }, 0);
   };
 
-  // Automatische Gesamtdauer: Summe der Abschnitts-Minuten direkt ins "Dauer"-Feld oben übernehmen.
+  // Automatische Gesamtdauer: Summe der Abschnitts-Minuten direkt ins "Dauer"-Feld oben Ã¼bernehmen.
   const autoTotalMinutes = useMemo(() => calculateTotalDuration(), [localSession?.content?.warmupDuration, localSession?.content?.main1Duration, localSession?.content?.main2Duration, localSession?.content?.closingDuration]);
 
   useEffect(() => {
@@ -3590,7 +3590,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       };
     });
     
-    setNotification(imageList.length === 1 ? "Bild hinzugefügt" : `${imageList.length} Bilder hinzugefügt`);
+    setNotification(imageList.length === 1 ? "Bild hinzugefÃ¼gt" : `${imageList.length} Bilder hinzugefÃ¼gt`);
     setTimeout(() => setNotification(null), 2000);
   };
 
@@ -3798,7 +3798,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           if (missing.length === 0) return null;
           return (
             <div className="shrink-0 bg-red-600 text-white px-2 py-1.5 border-b-2 border-black">
-              <div className="text-[8px] font-black uppercase">⚠ {missing.length} Einheit(en) der aktuellen Woche fehlen: {missing.map(m => `${m.weekday} ${m.iso.slice(8, 10)}.${m.iso.slice(5, 7)}.`).join(' · ')}</div>
+              <div className="text-[8px] font-black uppercase">âš  {missing.length} Einheit(en) der aktuellen Woche fehlen: {missing.map(m => `${m.weekday} ${m.iso.slice(8, 10)}.${m.iso.slice(5, 7)}.`).join(' Â· ')}</div>
               <button
                 onClick={() => healCurrentWeek().then((created) => setHealStatus(created > 0 ? `${created} Einheit(en) wiederhergestellt.` : 'Bereits vorhanden.'))}
                 className="mt-1 text-[8px] font-black uppercase bg-white text-red-700 rounded px-2 py-1 hover:bg-red-50 cursor-pointer"
@@ -3809,12 +3809,12 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           );
         })()}
         <div className="shrink-0 bg-[#0F172A] text-white px-2 py-1.5 border-b-2 border-black flex items-center justify-between gap-2">
-          <span className="text-[8px] font-black uppercase">🔍 Inhalt wiederfinden</span>
+          <span className="text-[8px] font-black uppercase">ðŸ” Inhalt wiederfinden</span>
           <button
             onClick={() => setFinderOpen(!finderOpen)}
             className="text-[8px] font-black uppercase bg-emerald-500 text-emerald-950 rounded px-2 py-1 hover:bg-emerald-400 cursor-pointer"
           >
-            {finderOpen ? 'Schließen' : `Suchen (${sessions.filter(hasAnyContent).length})`}
+            {finderOpen ? 'SchlieÃŸen' : `Suchen (${sessions.filter(hasAnyContent).length})`}
           </button>
         </div>
         {finderOpen && (
@@ -3822,7 +3822,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
             <input
               value={finderQuery}
               onChange={(e) => setFinderQuery(e.target.value)}
-              placeholder="Inhalt filtern (z. B. Pressing, Rondo, Gegner …)"
+              placeholder="Inhalt filtern (z. B. Pressing, Rondo, Gegner â€¦)"
               className="text-[9px] border border-gray-400 rounded px-2 py-1 bg-white w-full"
             />
             {finderHits().length === 0 && (
@@ -3832,13 +3832,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
               <div key={hit.id} className="flex items-center justify-between gap-2 bg-white border border-gray-300 rounded p-1.5">
                 <div className="min-w-0 flex-1">
                   <div className="text-[8px] font-black uppercase text-slate-900 truncate">
-                    {formatSessionShort((hit as any).date, (hit as any).weekday)} · {hit.sessionFocus || 'kein Fokus'}
+                    {formatSessionShort((hit as any).date, (hit as any).weekday)} Â· {hit.sessionFocus || 'kein Fokus'}
                   </div>
                   <div className="text-[7px] text-slate-500 truncate">
                     {(() => {
                       const c = (hit as any).content || {};
                       const t = [c.warmup, c.main1, c.main2, c.closing, hit.importantInfo, hit.remarks].filter(x => x).join(' | ');
-                      return t.trim().slice(0, 110) + (t.trim().length > 110 ? '…' : '');
+                      return t.trim().slice(0, 110) + (t.trim().length > 110 ? 'â€¦' : '');
                     })()}
                   </div>
                 </div>
@@ -3847,7 +3847,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                   onClick={() => restoreContentTo0809(hit)}
                   className={`text-[7px] font-black uppercase rounded px-2 py-1 cursor-pointer ${finderBusy ? 'bg-slate-200 text-slate-400' : 'bg-emerald-600 text-white hover:bg-emerald-500'}`}
                 >
-                  → Di 08.09
+                  â†’ Di 08.09
                 </button>
               </div>
             ))}
@@ -3869,7 +3869,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                     {formatSessionShort(s.date, s.weekday)}
                   </span>
                   {similar ? (
-                    <span className="text-[7px] font-black uppercase bg-amber-200 text-amber-900 px-1 py-0.5 rounded">Ähnlich</span>
+                    <span className="text-[7px] font-black uppercase bg-amber-200 text-amber-900 px-1 py-0.5 rounded">Ã„hnlich</span>
                   ) : (
                     <span className={`text-[7px] font-black uppercase px-1 py-0.5 rounded ${isPast ? 'bg-slate-200 text-slate-500' : 'bg-blue-100 text-blue-700'}`}>
                       {isPast ? 'Fertig' : 'Geplant'}
@@ -3909,19 +3909,19 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
 
   return (
       <div className={`flex flex-col h-full bg-[#f8fafc] overflow-y-auto print:h-auto print:overflow-visible print:bg-white ${isFullscreen ? 'fixed inset-0 z-[300] bg-white' : ''}`}>
-        {/* Vollbild-Schließen-Button */}
+        {/* Vollbild-SchlieÃŸen-Button */}
         {isFullscreen && (
           <div className="sticky top-0 z-10 bg-white border-b-2 border-purple-500 px-4 py-2 flex items-center justify-between print:hidden">
-            <span className="text-xs font-black text-purple-600 uppercase">Vollbild-Modus — ESC zum Schließen</span>
+            <span className="text-xs font-black text-purple-600 uppercase">Vollbild-Modus â€” ESC zum SchlieÃŸen</span>
             <button onClick={() => setIsFullscreen(false)} className="flex items-center gap-1 bg-red-500 text-white px-3 py-1.5 font-black text-[10px] uppercase rounded hover:bg-red-600 cursor-pointer">
-              <X size={12} /> Schließen
+              <X size={12} /> SchlieÃŸen
             </button>
           </div>
         )}
 
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* DOKUMENT ANSICHT — Zeigt kompletten Trainingsplan als Dokument*/}
-      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* DOKUMENT ANSICHT â€” Zeigt kompletten Trainingsplan als Dokument*/}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       {viewMode === 'document' && localSession && (
         <div className={`${isFullscreen ? 'max-w-full' : 'max-w-4xl'} mx-auto w-full p-4 sm:p-6 print:p-0`}>
           {/* Toolbar with session switcher */}
@@ -3949,7 +3949,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
               >
                 {sessions.map(s => (
                   <option key={s.id} value={s.id}>
-                    {s.date ? new Date(s.date).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: 'short' }) : '—'} {s.group ? `(${s.group})` : ''} {s.opponent ? `vs ${s.opponent}` : ''}
+                    {s.date ? new Date(s.date).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: 'short' }) : 'â€”'} {s.group ? `(${s.group})` : ''} {s.opponent ? `vs ${s.opponent}` : ''}
                   </option>
                 ))}
               </select>
@@ -3972,13 +3972,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           {/* METADATA GRID */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             {[
-              { label: 'Ort', value: localSession.location || '—' },
-              { label: 'Dauer', value: localSession.duration || '—' },
-              { label: 'Belastung', value: `${localSession.loadLevel || 5}/9 ${localSession.load || '—'}` },
-              { label: 'Intensität', value: derivedIntensity },
-              { label: 'Trainer', value: localSession.trainer || '—' },
-              { label: 'Wochenschwerpunkt', value: localSession.weeklyFocus || '—' },
-              { label: 'Einheitsschwerpunkt', value: localSession.sessionFocus || '—' },
+              { label: 'Ort', value: localSession.location || 'â€”' },
+              { label: 'Dauer', value: localSession.duration || 'â€”' },
+              { label: 'Belastung', value: `${localSession.loadLevel || 5}/9 ${localSession.load || 'â€”'}` },
+              { label: 'IntensitÃ¤t', value: derivedIntensity },
+              { label: 'Trainer', value: localSession.trainer || 'â€”' },
+              { label: 'Wochenschwerpunkt', value: localSession.weeklyFocus || 'â€”' },
+              { label: 'Einheitsschwerpunkt', value: localSession.sessionFocus || 'â€”' },
             ].map((item, i) => (
               <div key={i} className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
                 <div className="text-[8px] font-black uppercase text-slate-400 tracking-wider">{item.label}</div>
@@ -4025,119 +4025,249 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
             </div>
           </div>
 
-          {/* ERWÄRMUNG */}
+          {/* ERWÃ„RMUNG */}
           <div className="mb-6 border-2 border-[#10B981] rounded-xl overflow-hidden print-page">
             <div className="bg-[#10B981] text-white px-4 py-2 flex items-center justify-between print:bg-[#10B981]">
-              <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">⚽ Aufwärmen / Aktivierung</h2>
-              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.warmupDuration || '—'}</span>
+              <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">âš½ AufwÃ¤rmen / Aktivierung</h2>
+              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.warmupDuration || 'â€”'}</span>
             </div>
             <div className="p-4">
               <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.warmup || 'Kein Inhalt eingetragen.'}</p>
-              {(localSession.content.warmupImages || []).length > 0 && (
-                <div className="flex gap-2 mt-3 flex-wrap">
-                  {(localSession.content.warmupImages || []).map((img: string, idx: number) => (
-                    <img key={idx} src={img} alt={`Aufwärmen ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
-                  ))}
-                </div>
-              )}
+              <div className="flex gap-2 mt-3 flex-wrap items-stretch">
+                {(localSession.content.warmupImages || []).map((img: string, idx: number) => (
+                  <ImageUpload
+                    key={idx}
+                    onUpload={(data) => {
+                      const imgs = [...(localSession.content.warmupImages || [])];
+                      imgs[idx] = Array.isArray(data) ? data[0] : data;
+                      updateContent('warmupImages' as any, imgs as any);
+                    }}
+                    onDelete={() => {
+                      deleteStoredImage('warmupImages', img, idx);
+                      const imgs = [...(localSession.content.warmupImages || [])];
+                      imgs.splice(idx, 1);
+                      updateContent('warmupImages' as any, imgs as any);
+                    }}
+                    currentImage={img}
+                    isEditing={true}
+                    className="w-32 h-32 flex-shrink-0 print:hidden-controls"
+                  />
+                ))}
+                <ImageUpload
+                  onUpload={(data) => processImagesForSession(data, 'warmupImages' as any)}
+                  isEditing={true}
+                  label="+ Bild"
+                  className="w-20 h-32 flex-shrink-0 print:hidden"
+                />
+              </div>
             </div>
           </div>
 
           {/* HAUPTTEIL 1 */}
           <div className="mb-6 border-2 border-[#F59E0B] rounded-xl overflow-hidden print-page">
             <div className="bg-[#F59E0B] text-white px-4 py-2 flex items-center justify-between print:bg-[#F59E0B]">
-              <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">🏃 Hauptteil 1 — Technik / Taktik</h2>
-              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.main1Duration || '—'}</span>
+              <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">ðŸƒ Hauptteil 1 â€” Technik / Taktik</h2>
+              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.main1Duration || 'â€”'}</span>
             </div>
             <div className="p-4">
               <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.main1 || 'Kein Inhalt eingetragen.'}</p>
-              {(localSession.content.main1Images || []).length > 0 && (
-                <div className="flex gap-2 mt-3 flex-wrap">
-                  {(localSession.content.main1Images || []).map((img: string, idx: number) => (
-                    <img key={idx} src={img} alt={`Hauptteil 1 ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
-                  ))}
-                </div>
-              )}
+              <div className="flex gap-2 mt-3 flex-wrap items-stretch">
+                {(localSession.content.main1Images || []).map((img: string, idx: number) => (
+                  <ImageUpload
+                    key={idx}
+                    onUpload={(data) => {
+                      const imgs = [...(localSession.content.main1Images || [])];
+                      imgs[idx] = Array.isArray(data) ? data[0] : data;
+                      updateContent('main1Images' as any, imgs as any);
+                    }}
+                    onDelete={() => {
+                      deleteStoredImage('main1Images', img, idx);
+                      const imgs = [...(localSession.content.main1Images || [])];
+                      imgs.splice(idx, 1);
+                      updateContent('main1Images' as any, imgs as any);
+                    }}
+                    currentImage={img}
+                    isEditing={true}
+                    className="w-32 h-32 flex-shrink-0"
+                  />
+                ))}
+                <ImageUpload
+                  onUpload={(data) => processImagesForSession(data, 'main1Images' as any)}
+                  isEditing={true}
+                  label="+ Bild"
+                  className="w-20 h-32 flex-shrink-0 print:hidden"
+                />
+              </div>
             </div>
           </div>
 
           {/* HAUPTTEIL 2 */}
           <div className="mb-6 border-2 border-[#EF4444] rounded-xl overflow-hidden print-page">
             <div className="bg-[#EF4444] text-white px-4 py-2 flex items-center justify-between print:bg-[#EF4444]">
-              <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">⚡ Hauptteil 2 — Intensität / Spiel</h2>
-              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.main2Duration || '—'}</span>
+              <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">âš¡ Hauptteil 2 â€” IntensitÃ¤t / Spiel</h2>
+              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.main2Duration || 'â€”'}</span>
             </div>
             <div className="p-4">
               <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.main2 || 'Kein Inhalt eingetragen.'}</p>
-              {(localSession.content.main2Images || []).length > 0 && (
-                <div className="flex gap-2 mt-3 flex-wrap">
-                  {(localSession.content.main2Images || []).map((img: string, idx: number) => (
-                    <img key={idx} src={img} alt={`Hauptteil 2 ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
-                  ))}
-                </div>
-              )}
+              <div className="flex gap-2 mt-3 flex-wrap items-stretch">
+                {(localSession.content.main2Images || []).map((img: string, idx: number) => (
+                  <ImageUpload
+                    key={idx}
+                    onUpload={(data) => {
+                      const imgs = [...(localSession.content.main2Images || [])];
+                      imgs[idx] = Array.isArray(data) ? data[0] : data;
+                      updateContent('main2Images' as any, imgs as any);
+                    }}
+                    onDelete={() => {
+                      deleteStoredImage('main2Images', img, idx);
+                      const imgs = [...(localSession.content.main2Images || [])];
+                      imgs.splice(idx, 1);
+                      updateContent('main2Images' as any, imgs as any);
+                    }}
+                    currentImage={img}
+                    isEditing={true}
+                    className="w-32 h-32 flex-shrink-0"
+                  />
+                ))}
+                <ImageUpload
+                  onUpload={(data) => processImagesForSession(data, 'main2Images' as any)}
+                  isEditing={true}
+                  label="+ Bild"
+                  className="w-20 h-32 flex-shrink-0 print:hidden"
+                />
+              </div>
             </div>
           </div>
 
           {/* SCHLUSS */}
           <div className="mb-6 border-2 border-[#10B981] rounded-xl overflow-hidden print-page print-page-last">
             <div className="bg-[#10B981] text-white px-4 py-2 flex items-center justify-between print:bg-[#10B981]">
-              <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">🧘 Schluss / Cool-Down</h2>
-              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.closingDuration || '—'}</span>
+              <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">ðŸ§˜ Schluss / Cool-Down</h2>
+              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.closingDuration || 'â€”'}</span>
             </div>
             <div className="p-4">
               <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.closing || 'Kein Inhalt eingetragen.'}</p>
-              {(localSession.content.closingImages || []).length > 0 && (
-                <div className="flex gap-2 mt-3 flex-wrap">
-                  {(localSession.content.closingImages || []).map((img: string, idx: number) => (
-                    <img key={idx} src={img} alt={`Schluss ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
-                  ))}
-                </div>
-              )}
+              <div className="flex gap-2 mt-3 flex-wrap items-stretch">
+                {(localSession.content.closingImages || []).map((img: string, idx: number) => (
+                  <ImageUpload
+                    key={idx}
+                    onUpload={(data) => {
+                      const imgs = [...(localSession.content.closingImages || [])];
+                      imgs[idx] = Array.isArray(data) ? data[0] : data;
+                      updateContent('closingImages' as any, imgs as any);
+                    }}
+                    onDelete={() => {
+                      deleteStoredImage('closingImages', img, idx);
+                      const imgs = [...(localSession.content.closingImages || [])];
+                      imgs.splice(idx, 1);
+                      updateContent('closingImages' as any, imgs as any);
+                    }}
+                    currentImage={img}
+                    isEditing={true}
+                    className="w-32 h-32 flex-shrink-0"
+                  />
+                ))}
+                <ImageUpload
+                  onUpload={(data) => processImagesForSession(data, 'closingImages' as any)}
+                  isEditing={true}
+                  label="+ Bild"
+                  className="w-20 h-32 flex-shrink-0 print:hidden"
+                />
+              </div>
             </div>
           </div>
 
           {/* WICHTIGE INFORMATIONEN */}
-          {(localSession.importantInfo || localSession.remarks) && (
+          {/* WICHTIGE INFORMATIONEN */}
+          {(localSession.importantInfo || localSession.remarks || (localSession.importantInfoImages || []).length > 0 || (localSession.remarksImages || []).length > 0) && (
             <div className="mb-6 border-2 border-slate-300 rounded-xl p-4">
-              <h2 className="text-sm font-black uppercase tracking-wider border-b border-slate-300 pb-1 mb-2">📋 Wichtige Informationen</h2>
+              <h2 className="text-sm font-black uppercase tracking-wider border-b border-slate-300 pb-1 mb-2">Wichtige Informationen / Bemerkungen</h2>
               {localSession.importantInfo && <p className="text-sm text-slate-700 whitespace-pre-wrap mb-2">{localSession.importantInfo}</p>}
               {localSession.remarks && <p className="text-xs text-slate-500 whitespace-pre-wrap italic">{localSession.remarks}</p>}
+              <div className="flex gap-2 mt-3 flex-wrap items-stretch">
+                {(localSession.importantInfoImages || []).map((img: string, idx: number) => (
+                  <ImageUpload
+                    key={`info-${idx}`}
+                    onUpload={(data) => {
+                      const imgs = [...(localSession.importantInfoImages || [])];
+                      imgs[idx] = Array.isArray(data) ? data[0] : data;
+                      updateField('importantInfoImages', imgs);
+                    }}
+                    onDelete={() => {
+                      deleteStoredImage('importantInfoImages', img, idx);
+                      const imgs = (localSession.importantInfoImages || []).filter((_: any, i: number) => i !== idx);
+                      updateField('importantInfoImages', imgs);
+                    }}
+                    currentImage={img}
+                    isEditing={true}
+                    className="w-24 h-24 flex-shrink-0"
+                  />
+                ))}
+                {(localSession.remarksImages || []).map((img: string, idx: number) => (
+                  <ImageUpload
+                    key={`rem-${idx}`}
+                    onUpload={(data) => {
+                      const imgs = [...(localSession.remarksImages || [])];
+                      imgs[idx] = Array.isArray(data) ? data[0] : data;
+                      updateField('remarksImages', imgs);
+                    }}
+                    onDelete={() => {
+                      deleteStoredImage('remarksImages', img, idx);
+                      const imgs = (localSession.remarksImages || []).filter((_: any, i: number) => i !== idx);
+                      updateField('remarksImages', imgs);
+                    }}
+                    currentImage={img}
+                    isEditing={true}
+                    className="w-24 h-24 flex-shrink-0"
+                  />
+                ))}
+                <div className="print:hidden">
+                  <ImageUpload
+                    onUpload={(data) => {
+                      const newImgs = [...(localSession.importantInfoImages || []), ...(Array.isArray(data) ? data : [data])];
+                      updateField('importantInfoImages', newImgs);
+                    }}
+                    isEditing={true}
+                    label="+ Bild"
+                    className="w-16 h-24 flex-shrink-0"
+                  />
+                </div>
+              </div>
             </div>
           )}
 
           {/* FOOTER */}
           <div className="text-center text-[9px] text-slate-400 border-t border-slate-200 pt-4 mt-8 print:mt-4">
-            Erstellt mit CoCoach — {activeClub.name} — {new Date().toLocaleDateString('de-DE')}
+            Erstellt mit CoCoach â€” {activeClub.name} â€” {new Date().toLocaleDateString('de-DE')}
           </div>
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       {/* BEARBEITUNGS-MODUS                                             */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       {viewMode === 'edit' && (
     <div className={`flex flex-col h-full bg-[#f8fafc] overflow-y-auto print:h-auto print:overflow-visible print:bg-white ${isFullscreen ? 'fixed inset-0 z-[300] bg-white' : ''}`}>
-        {/* Vollbild-Schließen-Button (Edit-Modus) */}
+        {/* Vollbild-SchlieÃŸen-Button (Edit-Modus) */}
         {isFullscreen && (
           <div className="sticky top-0 z-10 bg-[#111827] border-b-2 border-purple-500 px-4 py-2 flex items-center justify-between print:hidden">
-            <span className="text-xs font-black text-purple-400 uppercase">Vollbild-Modus — ESC zum Schließen</span>
+            <span className="text-xs font-black text-purple-400 uppercase">Vollbild-Modus â€” ESC zum SchlieÃŸen</span>
             <button onClick={() => setIsFullscreen(false)} className="flex items-center gap-1 bg-red-500 text-white px-3 py-1.5 font-black text-[10px] uppercase rounded hover:bg-red-600 cursor-pointer">
-              <X size={12} /> Schließen
+              <X size={12} /> SchlieÃŸen
             </button>
           </div>
         )}
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-y-auto print:overflow-visible print:h-auto">
-        {/* Toolbar — Compact Dark */}
+        {/* Toolbar â€” Compact Dark */}
         <div className="px-2 py-1.5 bg-[#111827] border-b border-[#1f2937] flex justify-between items-center shrink-0 print:hidden">
           <div className="flex items-center gap-0.5 flex-wrap">
             <button onClick={() => setIsFullscreen(!isFullscreen)} className="p-1.5 hover:bg-purple-900/30 rounded-md transition-colors flex items-center gap-1 text-purple-400 hover:text-purple-300" title={isFullscreen ? 'Normalmodus' : 'Vollbild'}>
               {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}<span className="text-[8px] font-bold uppercase hidden sm:inline">{isFullscreen ? 'Normal' : 'Vollbild'}</span>
             </button>
-            <button onClick={handleAddSession} className="p-1.5 hover:bg-[#1f2937] rounded-md transition-colors flex items-center gap-1 text-[#94A3B8] hover:text-white" title="Hinzufügen">
-              <Plus size={14} /><span className="text-[8px] font-bold uppercase hidden sm:inline">Hinzufügen</span>
+            <button onClick={handleAddSession} className="p-1.5 hover:bg-[#1f2937] rounded-md transition-colors flex items-center gap-1 text-[#94A3B8] hover:text-white" title="HinzufÃ¼gen">
+              <Plus size={14} /><span className="text-[8px] font-bold uppercase hidden sm:inline">HinzufÃ¼gen</span>
             </button>
             <button onClick={() => setShowKiModal(true)} className="p-1.5 hover:bg-purple-900/30 rounded-md transition-colors flex items-center gap-1 text-purple-400 hover:text-purple-300" title="Analyse-Engine-Trainingsplan generieren">
               <BrainCircuit size={14} /><span className="text-[8px] font-bold uppercase hidden sm:inline">Analyse-Engine-Plan</span>
@@ -4154,10 +4284,10 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
             <button
               onClick={async () => {
                 const count = await syncSquadToSubsequentSessions();
-                if (count > 0) { setNotification(`Kader & Anwesenheit auf ${count} Folge-Trainingseinheiten übertragen.`); } else { setNotification('Keine nachfolgenden Trainingseinheiten gefunden.'); }
+                if (count > 0) { setNotification(`Kader & Anwesenheit auf ${count} Folge-Trainingseinheiten Ã¼bertragen.`); } else { setNotification('Keine nachfolgenden Trainingseinheiten gefunden.'); }
                 setTimeout(() => setNotification(null), 4000);
               }}
-              className="p-1.5 hover:bg-emerald-900/30 rounded-md transition-colors flex items-center gap-1 text-emerald-400 hover:text-emerald-300" title="Kader auf Folge-Trainings übertragen"
+              className="p-1.5 hover:bg-emerald-900/30 rounded-md transition-colors flex items-center gap-1 text-emerald-400 hover:text-emerald-300" title="Kader auf Folge-Trainings Ã¼bertragen"
             >
               <Users size={14} /><span className="text-[8px] font-bold uppercase hidden lg:inline">Kader Folge</span>
             </button>
@@ -4166,14 +4296,14 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
               <FileText size={14} /><span className="text-[8px] font-bold uppercase hidden sm:inline">Bibliothek</span>
             </button>
             <div className="w-px h-5 bg-[#334155] mx-0.5" />
-            <button onClick={handleUndo} disabled={undoStack.length === 0} className={`p-1.5 rounded-md transition-colors flex items-center gap-1 ${undoStack.length > 0 ? 'hover:bg-[#1f2937] text-[#94A3B8] hover:text-white cursor-pointer' : 'opacity-25 cursor-not-allowed text-[#475569]'}`} title="Rückgängig (Strg+Z)">
-              <Undo2 size={14} /><span className="text-[8px] font-bold uppercase hidden sm:inline">Rückgängig{undoStack.length > 0 ? ` (${undoStack.length})` : ''}</span>
+            <button onClick={handleUndo} disabled={undoStack.length === 0} className={`p-1.5 rounded-md transition-colors flex items-center gap-1 ${undoStack.length > 0 ? 'hover:bg-[#1f2937] text-[#94A3B8] hover:text-white cursor-pointer' : 'opacity-25 cursor-not-allowed text-[#475569]'}`} title="RÃ¼ckgÃ¤ngig (Strg+Z)">
+              <Undo2 size={14} /><span className="text-[8px] font-bold uppercase hidden sm:inline">RÃ¼ckgÃ¤ngig{undoStack.length > 0 ? ` (${undoStack.length})` : ''}</span>
             </button>
             <button onClick={handleRedo} disabled={redoStack.length === 0} className={`p-1.5 rounded-md transition-colors flex items-center gap-1 ${redoStack.length > 0 ? 'hover:bg-[#1f2937] text-[#94A3B8] hover:text-white cursor-pointer' : 'opacity-25 cursor-not-allowed text-[#475569]'}`} title="Wiederholen (Strg+Y)">
               <Redo2 size={14} /><span className="text-[8px] font-bold uppercase hidden sm:inline">Wiederholen</span>
             </button>
-            <button onClick={handleRestoreInitial} disabled={!initialSessionSnapshot || undoStack.length === 0} className={`p-1.5 rounded-md transition-colors flex items-center gap-1 ${initialSessionSnapshot && undoStack.length > 0 ? 'hover:bg-amber-900/30 text-amber-400 hover:text-amber-300 cursor-pointer' : 'opacity-25 cursor-not-allowed text-[#475569]'}`} title="Zurücksetzen">
-              <RotateCcw size={14} /><span className="text-[8px] font-bold uppercase hidden sm:inline">Zurücksetzen</span>
+            <button onClick={handleRestoreInitial} disabled={!initialSessionSnapshot || undoStack.length === 0} className={`p-1.5 rounded-md transition-colors flex items-center gap-1 ${initialSessionSnapshot && undoStack.length > 0 ? 'hover:bg-amber-900/30 text-amber-400 hover:text-amber-300 cursor-pointer' : 'opacity-25 cursor-not-allowed text-[#475569]'}`} title="ZurÃ¼cksetzen">
+              <RotateCcw size={14} /><span className="text-[8px] font-bold uppercase hidden sm:inline">ZurÃ¼cksetzen</span>
             </button>
             <div className="w-px h-5 bg-[#334155] mx-0.5" />
             <button onClick={() => { if (!isEditing) setIsEditing(true); setTimeout(() => handleSave(), 50); }} className="p-1.5 rounded-md transition-colors flex items-center gap-1 text-emerald-400 hover:bg-emerald-900/30 cursor-pointer" title="Speichern">
@@ -4202,12 +4332,12 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           </div>
         </div>
 
-        {/* ═══ 3-WOCHENPLAN / 3–4-WOCHEN-BLOCK & BELASTUNG (kompakt, oben) ═══ */}
+        {/* â•â•â• 3-WOCHENPLAN / 3â€“4-WOCHEN-BLOCK & BELASTUNG (kompakt, oben) â•â•â• */}
         <div className="bg-white border-b-2 border-black print:hidden shrink-0">
           <div className="px-2.5 py-1 bg-[#111827] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[8px] font-black uppercase tracking-widest text-[#F59E0B]">
-                {blockMode ? `${blockWeeks}-Wochen-Block` : '3-Wochenplan'} · Stufen 1–9 (Intensität auto)
+                {blockMode ? `${blockWeeks}-Wochen-Block` : '3-Wochenplan'} Â· Stufen 1â€“9 (IntensitÃ¤t auto)
               </span>
               <div className="flex items-center gap-1 bg-[#0F172A] rounded-md p-0.5">
                 <button
@@ -4220,7 +4350,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                   onClick={() => setBlockMode(true)}
                   className={`px-2 py-0.5 rounded text-[7px] font-black uppercase border cursor-pointer transition-all ${blockMode ? 'bg-[#F59E0B] text-black border-[#F59E0B]' : 'bg-transparent text-slate-400 border-slate-600 hover:text-white'}`}
                 >
-                  3–4-Wochen-Block
+                  3â€“4-Wochen-Block
                 </button>
               </div>
               {blockMode && (
@@ -4261,7 +4391,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                     title={nextMatch ? `Block ausrichten: letzte Woche endet beim ${formatMatchLabel(nextMatch)} am ${toNoonDate(nextMatch).toLocaleDateString('de-DE')}` : 'Kein kommendes Pflichtspiel im Kalender'}
                     className={`px-2 py-0.5 rounded text-[7px] font-black uppercase border cursor-pointer ${nextMatch ? 'bg-[#F59E0B] text-black border-[#F59E0B] hover:bg-[#FBBF24]' : 'bg-transparent text-slate-600 border-slate-700 cursor-not-allowed'}`}
                   >
-                    {nextMatch ? `🎯 ${formatMatchLabel(nextMatch)}` : 'Kein Spiel im Kalender'}
+                    {nextMatch ? `ðŸŽ¯ ${formatMatchLabel(nextMatch)}` : 'Kein Spiel im Kalender'}
                   </button>
                   <button
                     onClick={syncFullBlock}
@@ -4280,21 +4410,21 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                 onClick={() => {
                   persistDeletedDates([]);
                   setDeletedSessionDates([]);
-                  setNotification('Löschliste zurückgesetzt – gelöschte Termine können wieder neu angelegt werden.');
+                  setNotification('LÃ¶schliste zurÃ¼ckgesetzt â€“ gelÃ¶schte Termine kÃ¶nnen wieder neu angelegt werden.');
                   setTimeout(() => setNotification(null), 3500);
                 }}
                 className="px-2 py-0.5 rounded text-[7px] font-black uppercase border bg-slate-600 text-white border-slate-500 hover:bg-slate-500 cursor-pointer"
-                title="Merkt gelöschte Termine dauerhaft gegen automatische Wiederherstellung. Reset nur, wenn ein gelöschter Termin bewusst wieder angelegt werden soll."
+                title="Merkt gelÃ¶schte Termine dauerhaft gegen automatische Wiederherstellung. Reset nur, wenn ein gelÃ¶schter Termin bewusst wieder angelegt werden soll."
               >
-                Löschliste ({deletedSessionDates.length}) zurücksetzen
+                LÃ¶schliste ({deletedSessionDates.length}) zurÃ¼cksetzen
               </button>
               {!cleanupCompleted ? (
                 <button
                   onClick={() => setShowCleanupConfirm(true)}
                   className="px-2 py-0.5 rounded text-[7px] font-black uppercase border bg-red-700 text-white border-red-500 hover:bg-red-600 cursor-pointer"
-                  title="Einmalig: alle Sonntagseinheiten und alle Mittwochseinheiten ohne konkrete Inhalte löschen (Vergangenheit und Zukunft). Montag und Mittwochseinheiten mit Übungen/Skizzen/Abläufen bleiben erhalten."
+                  title="Einmalig: alle Sonntagseinheiten und alle Mittwochseinheiten ohne konkrete Inhalte lÃ¶schen (Vergangenheit und Zukunft). Montag und Mittwochseinheiten mit Ãœbungen/Skizzen/AblÃ¤ufen bleiben erhalten."
                 >
-                  Temporär: Cleanup So/Mi (alle Zeiträume)
+                  TemporÃ¤r: Cleanup So/Mi (alle ZeitrÃ¤ume)
                 </button>
               ) : (
                 <span className="text-[7px] font-black uppercase text-emerald-300">Cleanup So/Mi erledigt</span>
@@ -4305,7 +4435,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                     onClick={runTrainingCleanup}
                     className="px-2 py-0.5 rounded text-[7px] font-black uppercase border bg-red-600 text-white border-red-300 hover:bg-red-500 cursor-pointer"
                   >
-                    Ja, jetzt löschen
+                    Ja, jetzt lÃ¶schen
                   </button>
                   <button
                     onClick={() => setShowCleanupConfirm(false)}
@@ -4318,28 +4448,28 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
               <button
                 onClick={() => {
                   healCurrentWeek(true).then((created) => {
-                    setHealStatus(created > 0 ? `${created} Einheit(en) neu angelegt (08.09 inkl.)` : 'Aktuelle Woche vollständig – nichts anzulegen.');
+                    setHealStatus(created > 0 ? `${created} Einheit(en) neu angelegt (08.09 inkl.)` : 'Aktuelle Woche vollstÃ¤ndig â€“ nichts anzulegen.');
                     setNotification(created > 0 ? `${created} Einheit(en) angelegt.` : 'Bereits vorhanden.');
                     setTimeout(() => setNotification(null), 3000);
                   });
                 }}
                 className="px-2 py-0.5 rounded text-[7px] font-black uppercase border bg-emerald-600 text-white border-emerald-400 hover:bg-emerald-500 cursor-pointer"
-                title="Fehlende Einheiten der aktuellen Woche (z. B. Di 08.09) neu anlegen – bestehende werden nicht angerührt"
+                title="Fehlende Einheiten der aktuellen Woche (z. B. Di 08.09) neu anlegen â€“ bestehende werden nicht angerÃ¼hrt"
               >
                 Einheiten erzeugen (KW37)
               </button>
               <button
                 onClick={() => {
                   fillEmptyUnits().then((filled) => {
-                    setHealStatus(filled > 0 ? `${filled} leere Einheit(en) mit Wochenplan-Inhalten befüllt.` : 'Keine leere Einheit mit passender Vorlage gefunden.');
-                    setNotification(filled > 0 ? `${filled} Einheit(en) befüllt.` : 'Nichts zu befüllen.');
+                    setHealStatus(filled > 0 ? `${filled} leere Einheit(en) mit Wochenplan-Inhalten befÃ¼llt.` : 'Keine leere Einheit mit passender Vorlage gefunden.');
+                    setNotification(filled > 0 ? `${filled} Einheit(en) befÃ¼llt.` : 'Nichts zu befÃ¼llen.');
                     setTimeout(() => setNotification(null), 3000);
                   });
                 }}
                 className="px-2 py-0.5 rounded text-[7px] font-black uppercase border bg-amber-500 text-black border-amber-300 hover:bg-amber-400 cursor-pointer"
-                title="Alle Einheiten ohne eigenen Trainingsinhalt (z. B. aus makeEmptyContent) aus den passenden Wochenplan-Vorlagen (1.9–18.9) nachbefüllen – gefüllte Einheiten werden nicht angetastet"
+                title="Alle Einheiten ohne eigenen Trainingsinhalt (z. B. aus makeEmptyContent) aus den passenden Wochenplan-Vorlagen (1.9â€“18.9) nachbefÃ¼llen â€“ gefÃ¼llte Einheiten werden nicht angetastet"
               >
-                Leere befüllen ({sessions.filter(needsContentFill).length})
+                Leere befÃ¼llen ({sessions.filter(needsContentFill).length})
               </button>
               {healStatus && (
                 <span className="text-[7px] font-bold uppercase text-slate-400 max-w-[300px] truncate" title={healStatus}>{healStatus}</span>
@@ -4349,20 +4479,20 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
               Spieltag: {activeMatchDay === 'friday' ? 'Freitag' : activeMatchDay === 'saturday' ? 'Samstag' : activeMatchDay === 'sunday' ? 'Sonntag' : 'Auto'}
             </span>
           </div>
-          {/* Wochen-Wechsler (KW 36–40) — nur im Einzelwochen-Modus */}
-          {/* Jahres-Wochen-Auswahl (Dropdown + zurück/vor) — nur im Einzelwochen-Modus */}
+          {/* Wochen-Wechsler (KW 36â€“40) â€” nur im Einzelwochen-Modus */}
+          {/* Jahres-Wochen-Auswahl (Dropdown + zurÃ¼ck/vor) â€” nur im Einzelwochen-Modus */}
           {!blockMode && (
             <div className="px-2.5 py-1 bg-[#0F172A] flex items-center gap-1 overflow-x-auto">
               <button
                 onClick={() => setWeekIndex(Math.max(0, weekIndex - 1))}
                 className="px-1.5 py-0.5 rounded text-[9px] font-black text-slate-300 border border-slate-600 hover:text-white cursor-pointer"
                 title="Vorherige Woche"
-              >‹</button>
+              >â€¹</button>
               <select
                 value={weekIndex}
                 onChange={(e) => setWeekIndex(Math.min(KW_LABELS.length - 1, Math.max(0, Number(e.target.value))))}
                 className="px-2 py-0.5 rounded text-[8px] font-black uppercase bg-[#1E293B] border border-slate-600 text-slate-200 cursor-pointer"
-                title="Woche des Jahres wählen"
+                title="Woche des Jahres wÃ¤hlen"
               >
                 {KW_LABELS.map((label, idx) => (
                   <option key={idx} value={idx}>{label}</option>
@@ -4371,8 +4501,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
               <button
                 onClick={() => setWeekIndex(Math.min(KW_LABELS.length - 1, weekIndex + 1))}
                 className="px-1.5 py-0.5 rounded text-[9px] font-black text-slate-300 border border-slate-600 hover:text-white cursor-pointer"
-                title="Nächste Woche"
-              >›</button>
+                title="NÃ¤chste Woche"
+              >â€º</button>
               <button
                 onClick={() => setWeekIndex(currentWeekIdx)}
                 className="px-1.5 py-0.5 rounded text-[9px] font-black text-emerald-300 border border-emerald-500/60 hover:bg-emerald-500/10 cursor-pointer"
@@ -4380,7 +4510,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
               >Heute</button>
             </div>
           )}
-          {/* 3–4-Wochen-Block-Ansicht: nur die Block-Wochen erscheinen */}
+          {/* 3â€“4-Wochen-Block-Ansicht: nur die Block-Wochen erscheinen */}
           {blockMode && (
             <div className="px-2.5 py-1.5 space-y-2">
               {blockPlans.map((plan, wIdx) => {
@@ -4392,10 +4522,10 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                   <div key={wIdx} className="rounded-md border border-slate-200 overflow-hidden">
                     <div className="px-2 py-1 bg-[#0F172A] flex items-center justify-between" style={{ borderLeft: `3px solid ${theme.farbe}` }}>
                       <span className="text-[8px] font-black uppercase" style={{ color: theme.farbe }}>
-                        Woche {wIdx + 1} · {wkLabel}
+                        Woche {wIdx + 1} Â· {wkLabel}
                       </span>
                       {weekRealMatches.length > 0 ? (
-                        <span className="text-[7px] font-black uppercase text-[#F59E0B]">🎯 SPIELWOCHE · {formatMatchLabel(weekRealMatches[0])}</span>
+                        <span className="text-[7px] font-black uppercase text-[#F59E0B]">ðŸŽ¯ SPIELWOCHE Â· {formatMatchLabel(weekRealMatches[0])}</span>
                       ) : (
                         <span className="text-[7px] font-black uppercase text-slate-400">Trainingswoche</span>
                       )}
@@ -4410,7 +4540,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                         return (
                           <div key={dayIndex} className="flex items-center gap-1 rounded-md border border-slate-200 pl-1.5 pr-1 py-1" style={{ borderLeft: `3px solid ${cellFarbe}`, backgroundColor: tag.stufe === 0 ? '#e2e8f0' : `${cellFarbe}1A` }}>
                             <div className="flex flex-col leading-none">
-                              <span className="text-[8px] font-black uppercase text-slate-700">{tag.weekday} · {dateStr}</span>
+                              <span className="text-[8px] font-black uppercase text-slate-700">{tag.weekday} Â· {dateStr}</span>
                               <input
                                 value={tag.schwerpunkt}
                                 onChange={(e) => changeBlockDayFocus(wIdx, dayIndex, e.target.value)}
@@ -4425,10 +4555,10 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                                 value={tag.stufe}
                                 onChange={(e) => changeBlockDayStufe(wIdx, dayIndex, Number(e.target.value))}
                                 className="text-[8px] font-black border border-slate-300 rounded bg-white px-0.5 py-0.5 cursor-pointer"
-                                title="Belastungsstufe wählen (Farbe & Intensität passen sich automatisch an)"
+                                title="Belastungsstufe wÃ¤hlen (Farbe & IntensitÃ¤t passen sich automatisch an)"
                               >
                                 {[1,2,3,4,5,6,7,8,9].map((s) => (
-                                  <option key={s} value={s}>{s} · {BELASTUNGS_STUFEN[s].label}</option>
+                                  <option key={s} value={s}>{s} Â· {BELASTUNGS_STUFEN[s].label}</option>
                                 ))}
                               </select>
                             )}
@@ -4436,8 +4566,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
                               {tag.stufe === 0 ? 'Spiel' : stufe?.intensity || ''}
                             </span>
                             <span className="text-[8px] font-bold text-slate-400">{tag.dauer}</span>
-                            <button onClick={() => applyBlockDayToSession(wIdx, tag, dayIndex)} className="text-[8px] font-black uppercase text-sky-700 hover:text-sky-500 cursor-pointer" title="In aktuelle Einheit übernehmen">✓</button>
-                            <button onClick={() => removeBlockDay(wIdx, dayIndex)} className="text-[9px] font-black text-red-500 hover:text-red-700 cursor-pointer" title="Trainingstag entfernen">✕</button>
+                            <button onClick={() => applyBlockDayToSession(wIdx, tag, dayIndex)} className="text-[8px] font-black uppercase text-sky-700 hover:text-sky-500 cursor-pointer" title="In aktuelle Einheit Ã¼bernehmen">âœ“</button>
+                            <button onClick={() => removeBlockDay(wIdx, dayIndex)} className="text-[9px] font-black text-red-500 hover:text-red-700 cursor-pointer" title="Trainingstag entfernen">âœ•</button>
                           </div>
                         );
                       })}
@@ -4450,32 +4580,32 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           {/* Einzelwoche-Inhalt (nur im Einzelwochen-Modus) */}
           {!blockMode && (
           <div className="px-2.5 py-1.5 space-y-1.5">
-            {/* 6 Übungsbausteine als Mini-Chips */}
+            {/* 6 Ãœbungsbausteine als Mini-Chips */}
             <div className="flex flex-wrap gap-1">
               {[
-                { key: 'Aufwärmen', icon: '⚽', base: 'Leicht', color: '#10B981' },
-                { key: 'Technik-Drill', icon: '🏃', base: 'Mittel', color: '#F59E0B' },
-                { key: 'Sprint-Training', icon: '⚡', base: 'Hoch', color: '#EF4444' },
-                { key: 'Taktik-Spiel', icon: '🎯', base: 'Mittel', color: '#8B5CF6' },
-                { key: 'Standards', icon: '📐', base: 'Mittel', color: '#06B6D4' },
-                { key: 'Cool-Down', icon: '🧘', base: 'Leicht', color: '#10B981' },
+                { key: 'AufwÃ¤rmen', icon: 'âš½', base: 'Leicht', color: '#10B981' },
+                { key: 'Technik-Drill', icon: 'ðŸƒ', base: 'Mittel', color: '#F59E0B' },
+                { key: 'Sprint-Training', icon: 'âš¡', base: 'Hoch', color: '#EF4444' },
+                { key: 'Taktik-Spiel', icon: 'ðŸŽ¯', base: 'Mittel', color: '#8B5CF6' },
+                { key: 'Standards', icon: 'ðŸ“', base: 'Mittel', color: '#06B6D4' },
+                { key: 'Cool-Down', icon: 'ðŸ§˜', base: 'Leicht', color: '#10B981' },
               ].map((cat) => (
                 <button
                   key={cat.key}
                   onClick={() => handleDrillCategoryClick(cat.key)}
                   className="flex items-center gap-1 px-1.5 py-0.5 rounded-md border bg-white hover:shadow cursor-pointer transition-shadow"
                   style={{ borderColor: cat.color, opacity: activeDrillCategory === cat.key ? 1 : 0.7 }}
-                  title={`${cat.key} · Basis ${cat.base}`}
+                  title={`${cat.key} Â· Basis ${cat.base}`}
                 >
                   <span className="text-[11px] leading-none">{cat.icon}</span>
                   <span className="text-[8px] font-black uppercase text-slate-700">{cat.key}</span>
                 </button>
               ))}
-              <button onClick={addWeekDay} className="flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-dashed border-emerald-500 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer" title="Trainingstag hinzufügen">
+              <button onClick={addWeekDay} className="flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-dashed border-emerald-500 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer" title="Trainingstag hinzufÃ¼gen">
                 <Plus size={11} /><span className="text-[8px] font-black uppercase">Tag</span>
               </button>
             </div>
-            {/* Trainingstage (links) — editierbar, mit Auto-Intensität */}
+            {/* Trainingstage (links) â€” editierbar, mit Auto-IntensitÃ¤t */}
             <div className="flex flex-wrap gap-1.5 items-stretch">
               {weekDays.map((tag, i) => {
                 const stufe = BELASTUNGS_STUFEN[tag.stufe];
@@ -4485,7 +4615,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 return (
                   <div key={i} className="flex items-center gap-1 rounded-md border border-slate-200 pl-1.5 pr-1 py-1" style={{ borderLeft: `3px solid ${tag.stufe === 0 ? '#64748b' : stufe?.farbe || '#94a3b8'}`, backgroundColor: tag.stufe === 0 ? '#e2e8f0' : `${tag.stufe === 0 ? '#64748b' : stufe?.farbe || '#94a3b8'}1A` }}>
                     <div className="flex flex-col leading-none">
-                      <span className="text-[8px] font-black uppercase text-slate-700">{tag.weekday} · {dateStr}</span>
+                      <span className="text-[8px] font-black uppercase text-slate-700">{tag.weekday} Â· {dateStr}</span>
                       <span className="text-[8px] text-slate-600 truncate max-w-[90px]">{tag.schwerpunkt}</span>
                     </div>
                     <select
@@ -4493,17 +4623,17 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                       onClick={(e) => e.stopPropagation()}
                       onChange={(e) => changeWeekDayStufe(i, Number(e.target.value))}
                       className="text-[8px] font-black border border-slate-300 rounded bg-white px-0.5 py-0.5 cursor-pointer"
-                      title="Belastungsstufe wählen (Farbe & Intensität passen sich automatisch an)"
+                      title="Belastungsstufe wÃ¤hlen (Farbe & IntensitÃ¤t passen sich automatisch an)"
                     >
                       {[0,1,2,3,4,5,6,7,8,9].map((s) => (
-                        <option key={s} value={s}>{s === 0 ? '0 · Spieltag' : `${s} · ${BELASTUNGS_STUFEN[s].label}`}</option>
+                        <option key={s} value={s}>{s === 0 ? '0 Â· Spieltag' : `${s} Â· ${BELASTUNGS_STUFEN[s].label}`}</option>
                       ))}
                     </select>
                     <span className="text-[8px] font-black uppercase px-1 py-0.5 rounded" style={{ backgroundColor: tag.stufe === 0 ? '#475569' : (stufe?.farbe || '#64748b'), color: tag.stufe >= 6 || tag.stufe === 0 ? '#fff' : '#111' }}>
                       {tag.stufe === 0 ? 'Spiel' : stufe?.intensity || ''}
                     </span>
-                    <button onClick={() => applyPlanToCurrentSession(tag, i)} className="text-[8px] font-black uppercase text-sky-700 hover:text-sky-500 cursor-pointer" title="In aktuelle Einheit übernehmen">✓</button>
-                    <button onClick={() => removeWeekDay(i)} className="text-[9px] font-black text-red-500 hover:text-red-700 cursor-pointer" title="Trainingstag entfernen">✕</button>
+                    <button onClick={() => applyPlanToCurrentSession(tag, i)} className="text-[8px] font-black uppercase text-sky-700 hover:text-sky-500 cursor-pointer" title="In aktuelle Einheit Ã¼bernehmen">âœ“</button>
+                    <button onClick={() => removeWeekDay(i)} className="text-[9px] font-black text-red-500 hover:text-red-700 cursor-pointer" title="Trainingstag entfernen">âœ•</button>
                   </div>
                 );
               })}
@@ -4512,26 +4642,26 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
           )}
         </div>
 
-        {/* XPS DRILL PANEL — Kategorien-Editor */}
+        {/* XPS DRILL PANEL â€” Kategorien-Editor */}
         <div className="bg-white border-b-2 border-black print:hidden shrink-0">
           <div className="p-3 bg-black text-white flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
-              <span className="text-[9px] font-black uppercase tracking-widest text-[#F59E0B]">XPS Network™ Trainingsplanung</span>
+              <span className="text-[9px] font-black uppercase tracking-widest text-[#F59E0B]">XPS Networkâ„¢ Trainingsplanung</span>
             </div>
-            <span className="text-[8px] text-[#64748B]">Drill-Visualisierung • Intensitäts-Zonen • Video-Integration</span>
+            <span className="text-[8px] text-[#64748B]">Drill-Visualisierung â€¢ IntensitÃ¤ts-Zonen â€¢ Video-Integration</span>
           </div>
           <div className="p-3 flex flex-wrap gap-2">
             {[
-              { key: 'Aufwärmen', icon: '⚽', intensity: 'Leicht', color: '#10B981' },
-              { key: 'Technik-Drill', icon: '🏃', intensity: 'Mittel', color: '#F59E0B' },
-              { key: 'Sprint-Training', icon: '⚡', intensity: 'Hoch', color: '#EF4444' },
-              { key: 'Taktik-Spiel', icon: '🎯', intensity: 'Mittel', color: '#8B5CF6' },
-              { key: 'Standards', icon: '📐', intensity: 'Mittel', color: '#06B6D4' },
-              { key: 'Cool-Down', icon: '🧘', intensity: 'Leicht', color: '#10B981' },
+              { key: 'AufwÃ¤rmen', icon: 'âš½', intensity: 'Leicht', color: '#10B981' },
+              { key: 'Technik-Drill', icon: 'ðŸƒ', intensity: 'Mittel', color: '#F59E0B' },
+              { key: 'Sprint-Training', icon: 'âš¡', intensity: 'Hoch', color: '#EF4444' },
+              { key: 'Taktik-Spiel', icon: 'ðŸŽ¯', intensity: 'Mittel', color: '#8B5CF6' },
+              { key: 'Standards', icon: 'ðŸ“', intensity: 'Mittel', color: '#06B6D4' },
+              { key: 'Cool-Down', icon: 'ðŸ§˜', intensity: 'Leicht', color: '#10B981' },
             ].map((cat) => {
               const isActive = activeDrillCategory === cat.key;
-              const existingContent = localSession?.content ? (localSession.content as any)[cat.key === 'Aufwärmen' ? 'warmup' : cat.key === 'Technik-Drill' ? 'main1' : cat.key === 'Sprint-Training' ? 'main2' : cat.key === 'Cool-Down' ? 'closing' : ''] || '' : '';
+              const existingContent = localSession?.content ? (localSession.content as any)[cat.key === 'AufwÃ¤rmen' ? 'warmup' : cat.key === 'Technik-Drill' ? 'main1' : cat.key === 'Sprint-Training' ? 'main2' : cat.key === 'Cool-Down' ? 'closing' : ''] || '' : '';
               return (
                 <button
                   key={cat.key}
@@ -4555,7 +4685,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
             <div className="border-t-2 border-black p-4 bg-slate-50 space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-black uppercase text-slate-900 flex items-center gap-2">
-                  <span className="text-lg">{activeDrillCategory === 'Aufwärmen' ? '⚽' : activeDrillCategory === 'Technik-Drill' ? '🏃' : activeDrillCategory === 'Sprint-Training' ? '⚡' : activeDrillCategory === 'Taktik-Spiel' ? '🎯' : activeDrillCategory === 'Standards' ? '📐' : '🧘'}</span>
+                  <span className="text-lg">{activeDrillCategory === 'AufwÃ¤rmen' ? 'âš½' : activeDrillCategory === 'Technik-Drill' ? 'ðŸƒ' : activeDrillCategory === 'Sprint-Training' ? 'âš¡' : activeDrillCategory === 'Taktik-Spiel' ? 'ðŸŽ¯' : activeDrillCategory === 'Standards' ? 'ðŸ“' : 'ðŸ§˜'}</span>
                   {activeDrillCategory}
                 </h4>
                 <button onClick={() => setActiveDrillCategory(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer"><X size={16} /></button>
@@ -4566,13 +4696,13 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                   <input value={drillEditContent.duration} onChange={e => setDrillEditContent({...drillEditContent, duration: e.target.value})} className="w-full bg-white border-2 border-slate-200 rounded-lg px-3 py-1.5 text-[11px] font-bold text-slate-900 focus:border-[#F59E0B] outline-none" placeholder="z.B. 15 Min" />
                 </div>
                 <div>
-                  <label className="text-[9px] font-black uppercase text-slate-500 tracking-wider">Intensität</label>
+                  <label className="text-[9px] font-black uppercase text-slate-500 tracking-wider">IntensitÃ¤t</label>
                   <input value={drillEditContent.intensity} onChange={e => setDrillEditContent({...drillEditContent, intensity: e.target.value})} className="w-full bg-white border-2 border-slate-200 rounded-lg px-3 py-1.5 text-[11px] font-bold text-slate-900 focus:border-[#F59E0B] outline-none" placeholder="Leicht / Mittel / Hoch" />
                 </div>
               </div>
               <div>
-                <label className="text-[9px] font-black uppercase text-slate-500 tracking-wider">Inhalt / Übung</label>
-                <textarea value={drillEditContent.description} onChange={e => setDrillEditContent({...drillEditContent, description: e.target.value})} rows={4} className="w-full bg-white border-2 border-slate-200 rounded-lg px-3 py-2 text-[11px] text-slate-900 resize-none focus:border-[#F59E0B] outline-none" placeholder="Beschreibe die Übung, den Ablauf, die Aufgaben..." />
+                <label className="text-[9px] font-black uppercase text-slate-500 tracking-wider">Inhalt / Ãœbung</label>
+                <textarea value={drillEditContent.description} onChange={e => setDrillEditContent({...drillEditContent, description: e.target.value})} rows={4} className="w-full bg-white border-2 border-slate-200 rounded-lg px-3 py-2 text-[11px] text-slate-900 resize-none focus:border-[#F59E0B] outline-none" placeholder="Beschreibe die Ãœbung, den Ablauf, die Aufgaben..." />
               </div>
               <div>
                 <label className="text-[9px] font-black uppercase text-slate-500 tracking-wider">Coachingpunkte</label>
@@ -4591,7 +4721,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                   <Save size={12} /> In Training speichern
                 </button>
                 <button onClick={() => { setActiveDrillCategory(null); setDrillEditContent({ title: '', description: '', duration: '', intensity: '', coachingPoints: '', videoLink: '', varianten: '' }); }} className="bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold uppercase px-4 py-2 rounded-lg cursor-pointer transition-all">
-                  Schließen
+                  SchlieÃŸen
                 </button>
               </div>
             </div>
@@ -4684,19 +4814,19 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 </div>
               </div>
 
-              {/* Belastungsdiagramm: kompakte Unterleiste – Trainer tippt drauf, wählt Stufe 1-9 */}
+              {/* Belastungsdiagramm: kompakte Unterleiste â€“ Trainer tippt drauf, wÃ¤hlt Stufe 1-9 */}
               <div className="relative border-b-2 border-black bg-white">
                 <button
                   type="button"
                   onClick={() => { if (!isEditing) { setIsEditing(true); } setBelastungOpen((v) => !v); }}
-                  title="Belastungsstufe wählen"
+                  title="Belastungsstufe wÃ¤hlen"
                   className="w-full flex items-center justify-between px-2 py-1.5 cursor-pointer hover:bg-slate-50 transition-colors text-left"
                   style={{ background: 'linear-gradient(90deg, #c8f7c5 0%, #7ed957 50%, #2e7d32 100%)' }}
                 >
                   <span className="text-[9px] font-black uppercase tracking-widest text-black">Belastungsdiagramm</span>
                   <span className="flex items-center gap-2">
-                    <span className="text-[10px] font-black text-black">{localSession.loadLevel || 5} · {localSession.load || BELASTUNGS_STUFEN[localSession.loadLevel || 5].label}</span>
-                    <span className={`text-black transition-transform ${belastungOpen ? 'rotate-180' : ''}`}>▾</span>
+                    <span className="text-[10px] font-black text-black">{localSession.loadLevel || 5} Â· {localSession.load || BELASTUNGS_STUFEN[localSession.loadLevel || 5].label}</span>
+                    <span className={`text-black transition-transform ${belastungOpen ? 'rotate-180' : ''}`}>â–¾</span>
                   </span>
                 </button>
 
@@ -4712,15 +4842,15 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                       </thead>
                       <tbody>
                         {[
-                          ['1', '40–50 %', '0–10 min'],
-                          ['2', '50–60 %', '0–15 min'],
-                          ['3', '60–70 %', '0–20 min'],
-                          ['4', '70–80 %', '10–25 min'],
-                          ['5', '80–90 %', '10–30 min'],
-                          ['6', '90–100 %', '10–35 min'],
-                          ['7', '100–110 %', '15–45 min'],
-                          ['8', '110–120 %', '15–55 min'],
-                          ['9', '120–130 %', '10–110 min'],
+                          ['1', '40â€“50 %', '0â€“10 min'],
+                          ['2', '50â€“60 %', '0â€“15 min'],
+                          ['3', '60â€“70 %', '0â€“20 min'],
+                          ['4', '70â€“80 %', '10â€“25 min'],
+                          ['5', '80â€“90 %', '10â€“30 min'],
+                          ['6', '90â€“100 %', '10â€“35 min'],
+                          ['7', '100â€“110 %', '15â€“45 min'],
+                          ['8', '110â€“120 %', '15â€“55 min'],
+                          ['9', '120â€“130 %', '10â€“110 min'],
                         ].map((row) => {
                           const rowNum = parseInt(row[0], 10);
                           const isSelected = (localSession?.loadLevel || 5) === rowNum;
@@ -4731,7 +4861,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                                 if (!isEditing) { setIsEditing(true); }
                                 applyBelastungsStufe(rowNum);
                                 setBelastungOpen(false);
-                                setNotification(`Belastung Stufe ${row[0]} gewählt → Intensität & Dauer automatisch übernommen`);
+                                setNotification(`Belastung Stufe ${row[0]} gewÃ¤hlt â†’ IntensitÃ¤t & Dauer automatisch Ã¼bernommen`);
                                 setTimeout(() => setNotification(null), 3000);
                               }}
                               className="cursor-pointer transition-colors hover:bg-slate-100"
@@ -4773,7 +4903,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                     type="text"
                     value={localSession.sessionFocus || ''}
                     onChange={(e) => updateField('sessionFocus', e.target.value)}
-                    title="Manuell eingeben – wird nicht mehr automatisch überschrieben."
+                    title="Manuell eingeben â€“ wird nicht mehr automatisch Ã¼berschrieben."
                     placeholder="selbst eingeben"
                     className="w-full bg-white text-slate-900 border border-slate-300 rounded px-1 font-bold text-xs outline-none focus:border-black"
                   />
@@ -4792,7 +4922,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 />
               </div>
 
-              {/* Intensitäts-Farbleiste: unter Trainer, über der Aktivität – Farben = Belastungsdiagramm */}
+              {/* IntensitÃ¤ts-Farbleiste: unter Trainer, Ã¼ber der AktivitÃ¤t â€“ Farben = Belastungsdiagramm */}
               <div className="border-b-2 border-black bg-white p-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   {[1,2,3,4,5,6,7,8,9].map((s) => {
@@ -4807,7 +4937,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                         }}
                         className="flex flex-col items-center rounded-md transition-transform cursor-pointer hover:scale-105"
                         style={{ backgroundColor: stufe.farbe, boxShadow: active ? '0 0 0 2px #000 inset' : 'none' }}
-                        title={`Stufe ${s} · Intensität ${stufe.intensity}`}
+                        title={`Stufe ${s} Â· IntensitÃ¤t ${stufe.intensity}`}
                       >
                         <span className="text-[10px] font-black leading-none px-2 py-1" style={{ color: s >= 6 ? '#fff' : '#111' }}>{s}</span>
                       </button>
@@ -4817,7 +4947,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 <div className="flex items-center justify-between mt-1.5 gap-2">
                   <span className="text-[8px] font-black uppercase text-slate-600">Belastung</span>
                   <span className="text-[10px] font-black px-2 py-0.5 rounded" style={{ backgroundColor: (BELASTUNGS_STUFEN[localSession.loadLevel || 5] || BELASTUNGS_STUFEN[5]).farbe, color: (localSession.loadLevel || 5) >= 6 ? '#fff' : '#111' }}>
-                    {localSession.loadLevel || 5} · {localSession.load || BELASTUNGS_STUFEN[localSession.loadLevel || 5].label}
+                    {localSession.loadLevel || 5} Â· {localSession.load || BELASTUNGS_STUFEN[localSession.loadLevel || 5].label}
                   </span>
                   <span className="text-[10px] font-black px-2 py-0.5 rounded" style={{ backgroundColor: (BELASTUNGS_STUFEN[localSession.loadLevel || 5] || BELASTUNGS_STUFEN[5]).farbe, color: (localSession.loadLevel || 5) >= 6 ? '#fff' : '#111' }}>
                     {derivedIntensity}
@@ -4826,7 +4956,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 </div>
               </div>
 
-              {/* Analyse-Engine-Hinweis: Ähnliche Einheit bereits gehabt */}
+              {/* Analyse-Engine-Hinweis: Ã„hnliche Einheit bereits gehabt */}
               {similarSessions.length > 0 && (
                 <div className="border-b-2 border-black bg-amber-50 px-4 py-2 print:hidden">
                   <div className="flex items-start gap-2">
@@ -4839,10 +4969,10 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                             key={s.id}
                             onClick={() => { onSelectSession(s.id); setIsEditing(false); }}
                             className="text-left bg-white border-2 border-amber-600 rounded px-2 py-1 text-[10px] font-bold text-slate-900 hover:bg-amber-100 transition-colors cursor-pointer shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
-                            title={`Übereinstimmung: ${Math.round(score * 100)}%`}
+                            title={`Ãœbereinstimmung: ${Math.round(score * 100)}%`}
                           >
                             <span className="font-black uppercase">{formatSessionShort(s.date, s.weekday)}</span>
-                            <span className="text-slate-500"> · </span>
+                            <span className="text-slate-500"> Â· </span>
                             <span className="text-slate-700">{s.sessionFocus || s.weeklyFocus || 'Einheit'}</span>
                           </button>
                         ))}
@@ -4866,7 +4996,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                       <button
                         onClick={handleInheritFromPreviousSession}
                         className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded text-[9px] font-black uppercase tracking-wider flex items-center gap-1 transition-colors"
-                        title="Spielerliste & Anwesenheitsstatus aus dem letzten Training übernehmen"
+                        title="Spielerliste & Anwesenheitsstatus aus dem letzten Training Ã¼bernehmen"
                       >
                         <History size={11} className="text-amber-400" />
                         <span>Aus letztem Training</span>
@@ -4877,7 +5007,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                         <button 
                           onClick={() => setShowAddPlayerModal(true)}
                           className="p-1 hover:text-green-500 transition-colors"
-                          title="Spieler hinzufügen"
+                          title="Spieler hinzufÃ¼gen"
                         >
                           <Plus size={14} />
                         </button>
@@ -5031,26 +5161,26 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                     <div className="my-1 border-t border-black/30" />
                     <div className="flex items-center gap-2">
                       <div className="w-4 h-4 rounded-full bg-green-500 border border-black"></div>
-                      <span className="text-slate-900">Ampel Grün · Fit / einsatzbereit</span>
+                      <span className="text-slate-900">Ampel GrÃ¼n Â· Fit / einsatzbereit</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-4 h-4 rounded-full bg-yellow-400 border border-black"></div>
-                      <span className="text-slate-900">Ampel Gelb · Belastung / Aufbau</span>
+                      <span className="text-slate-900">Ampel Gelb Â· Belastung / Aufbau</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-4 h-4 rounded-full bg-red-500 border border-black"></div>
-                      <span className="text-slate-900">Ampel Rot · Verletzt / Ausfall</span>
+                      <span className="text-slate-900">Ampel Rot Â· Verletzt / Ausfall</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Right Column: Content Sections */}
                 <div className="flex-1 flex flex-col print-flow print-block print:!overflow-visible print:!h-auto print:!w-full">
-                  {/* Intensity Bar — Wert kommt automatisch aus der Belastungsstufe */}
+                  {/* Intensity Bar â€” Wert kommt automatisch aus der Belastungsstufe */}
                   <div className="bg-yellow-400 text-slate-900 border-b-2 border-black p-2 flex justify-center items-center gap-4 text-[10px] font-black uppercase">
-                    <span className="text-slate-900 font-black" title="Automatisch aus der Belastungsstufe (grünes Belastungsdiagramm).">Intensität:</span>
+                    <span className="text-slate-900 font-black" title="Automatisch aus der Belastungsstufe (grÃ¼nes Belastungsdiagramm).">IntensitÃ¤t:</span>
                     <span
-                      title="Automatisch aus der Belastungsstufe (grünes Belastungsdiagramm) – bitte dort ändern."
+                      title="Automatisch aus der Belastungsstufe (grÃ¼nes Belastungsdiagramm) â€“ bitte dort Ã¤ndern."
                       className="bg-white border border-black font-black text-xs text-center px-2 py-0.5 cursor-not-allowed select-none"
                     >
                       {derivedIntensity}
@@ -5061,7 +5191,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                   <div className="flex-1 flex flex-col print-flow print-block print:!overflow-visible print:!h-auto text-slate-900">
                     <div className="flex-1 border-b-2 border-black flex flex-col min-h-[150px] print-page print:min-h-0 print:h-auto print:overflow-visible">
                       <div className="bg-[#10B981] text-white p-2 border-b border-black text-[10px] font-black uppercase flex justify-between items-center">
-                        <span className="flex items-center gap-1.5"><span className="text-sm">⚽</span> Erwärmung / Aktivierung</span>
+                        <span className="flex items-center gap-1.5"><span className="text-sm">âš½</span> ErwÃ¤rmung / Aktivierung</span>
                         <div className="flex items-center gap-1">
                           <Clock size={10} />
                           {isEditing ? (
@@ -5086,7 +5216,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                             onPaste={(e) => handleTextAreaPaste(e, 'warmup')}
                             onDrop={(e) => handleTextAreaDrop(e, resolveImageField('warmup'))}
                             onDragOver={(e) => e.preventDefault()}
-                            placeholder="Text hier einfügen... (Bilder können auch einfach mit Strg+V oder Drag & Drop eingefügt werden)"
+                            placeholder="Text hier einfÃ¼gen... (Bilder kÃ¶nnen auch einfach mit Strg+V oder Drag & Drop eingefÃ¼gt werden)"
                             className="flex-1 p-4 font-bold text-xs text-slate-900 bg-white border border-slate-300 rounded outline-none resize-none w-full placeholder:text-slate-400"
                           />
                         ) : (
@@ -5124,7 +5254,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
 
                     <div className="flex-1 border-b-2 border-black flex flex-col min-h-[150px] print-page print:!min-h-0 print:!h-auto print:!overflow-visible">
                       <div className="bg-[#F59E0B] text-white p-2 border-b border-black text-[10px] font-black uppercase flex justify-between items-center">
-                        <span className="flex items-center gap-1.5"><span className="text-sm">🏃</span> Hauptteil 1 — Technik / Taktik</span>
+                        <span className="flex items-center gap-1.5"><span className="text-sm">ðŸƒ</span> Hauptteil 1 â€” Technik / Taktik</span>
                         <div className="flex items-center gap-1">
                           <Clock size={10} />
                           {isEditing ? (
@@ -5148,7 +5278,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                             onPaste={(e) => handleTextAreaPaste(e, 'main1')}
                             onDrop={(e) => handleTextAreaDrop(e, resolveImageField('main1'))}
                             onDragOver={(e) => e.preventDefault()}
-                            placeholder="Text hier einfügen... (Bilder können auch einfach mit Strg+V oder Drag & Drop eingefügt werden)"
+                            placeholder="Text hier einfÃ¼gen... (Bilder kÃ¶nnen auch einfach mit Strg+V oder Drag & Drop eingefÃ¼gt werden)"
                             className="flex-1 p-4 font-bold text-xs text-slate-900 bg-white border border-slate-300 rounded outline-none resize-none w-full placeholder:text-slate-400"
                           />
                         ) : (
@@ -5186,7 +5316,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
 
                     <div className="flex-1 border-b-2 border-black flex flex-col min-h-[150px] print-page print:!min-h-0 print:!h-auto print:!overflow-visible">
                       <div className="bg-[#EF4444] text-white p-2 border-b border-black text-[10px] font-black uppercase flex justify-between items-center">
-                        <span className="flex items-center gap-1.5"><span className="text-sm">⚡</span> Hauptteil 2 — Intensität / Spiel</span>
+                        <span className="flex items-center gap-1.5"><span className="text-sm">âš¡</span> Hauptteil 2 â€” IntensitÃ¤t / Spiel</span>
                         <div className="flex items-center gap-1">
                           <Clock size={10} />
                           {isEditing ? (
@@ -5210,7 +5340,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                             onPaste={(e) => handleTextAreaPaste(e, 'main2')}
                             onDrop={(e) => handleTextAreaDrop(e, resolveImageField('main2'))}
                             onDragOver={(e) => e.preventDefault()}
-                            placeholder="Text hier einfügen... (Bilder können auch einfach mit Strg+V oder Drag & Drop eingefügt werden)"
+                            placeholder="Text hier einfÃ¼gen... (Bilder kÃ¶nnen auch einfach mit Strg+V oder Drag & Drop eingefÃ¼gt werden)"
                             className="flex-1 p-4 font-bold text-xs text-slate-900 bg-white border border-slate-300 rounded outline-none resize-none w-full placeholder:text-slate-400"
                           />
                         ) : (
@@ -5248,7 +5378,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
 
                     <div className="flex-1 flex flex-col min-h-[150px] print-page print-page-last print:!min-h-0 print:!h-auto print:!overflow-visible">
                       <div className="bg-[#10B981] text-white p-2 border-b border-black text-[10px] font-black uppercase flex justify-between items-center">
-                        <span className="flex items-center gap-1.5"><span className="text-sm">🧘</span> Schluss / Cool-Down</span>
+                        <span className="flex items-center gap-1.5"><span className="text-sm">ðŸ§˜</span> Schluss / Cool-Down</span>
                         <div className="flex items-center gap-1">
                           <Clock size={10} />
                           {isEditing ? (
@@ -5272,7 +5402,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                             onPaste={(e) => handleTextAreaPaste(e, 'closing')}
                             onDrop={(e) => handleTextAreaDrop(e, resolveImageField('closing'))}
                             onDragOver={(e) => e.preventDefault()}
-                            placeholder="Text hier einfügen... (Bilder können auch einfach mit Strg+V oder Drag & Drop eingefügt werden)"
+                            placeholder="Text hier einfÃ¼gen... (Bilder kÃ¶nnen auch einfach mit Strg+V oder Drag & Drop eingefÃ¼gt werden)"
                             className="flex-1 p-4 font-bold text-xs text-slate-900 bg-white border border-slate-300 rounded outline-none resize-none w-full placeholder:text-slate-400"
                           />
                         ) : (
@@ -5416,8 +5546,8 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 {/* Training Session Video Section */}
                 <div className="space-y-2 mt-6 print:hidden">
                   <VideoSection 
-                    title="TRAININGS- & ÜBUNGS-VIDEOS"
-                    subtitle="Übungsausführungen, Taktik-Videos und Trainingsanalysen"
+                    title="TRAININGS- & ÃœBUNGS-VIDEOS"
+                    subtitle="ÃœbungsausfÃ¼hrungen, Taktik-Videos und Trainingsanalysen"
                     clips={localSession.videoClips || []}
                     onUpdateClips={(clips) => updateField('videoClips', clips)}
                     players={players}
@@ -5440,8 +5570,8 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
           <div className="bg-white border-4 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-6 max-w-sm w-full text-slate-900">
-            <h3 className="font-black uppercase text-lg mb-4 text-slate-900">Einheit löschen?</h3>
-            <p className="font-bold text-sm mb-6 text-slate-700">Möchten Sie diese Trainingseinheit wirklich unwiderruflich entfernen?</p>
+            <h3 className="font-black uppercase text-lg mb-4 text-slate-900">Einheit lÃ¶schen?</h3>
+            <p className="font-bold text-sm mb-6 text-slate-700">MÃ¶chten Sie diese Trainingseinheit wirklich unwiderruflich entfernen?</p>
             <div className="flex gap-4">
               <button 
                 onClick={() => setShowDeleteConfirm(false)}
@@ -5453,7 +5583,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 onClick={confirmDelete}
                 className="flex-1 bg-red-600 text-white border-2 border-black py-2 font-black uppercase text-xs hover:bg-red-700 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
               >
-                Löschen
+                LÃ¶schen
               </button>
             </div>
           </div>
@@ -5465,9 +5595,9 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
           <div className="bg-white border-4 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-6 max-w-md w-full text-slate-900">
             <h3 className="font-black uppercase text-lg mb-4 text-slate-900">Einheiten generieren</h3>
             <p className="font-bold text-sm mb-6 text-slate-700">
-              Möchten Sie Einheiten für jeden Tag vom <span className="text-blue-600">06.07.2026</span> bis zum <span className="text-blue-600">15.08.2026</span> generieren?
+              MÃ¶chten Sie Einheiten fÃ¼r jeden Tag vom <span className="text-blue-600">06.07.2026</span> bis zum <span className="text-blue-600">15.08.2026</span> generieren?
               <br/><br/>
-              Bereits existierende Einheiten mit gleichem Datum werden überschrieben.
+              Bereits existierende Einheiten mit gleichem Datum werden Ã¼berschrieben.
             </p>
             <div className="flex gap-4">
               <button 
@@ -5490,11 +5620,11 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
       {showResetConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
           <div className="bg-white border-4 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-6 max-w-md w-full text-slate-900">
-            <h3 className="font-black uppercase text-lg mb-4 text-orange-600">Alle Einheiten löschen?</h3>
+            <h3 className="font-black uppercase text-lg mb-4 text-orange-600">Alle Einheiten lÃ¶schen?</h3>
             <p className="font-bold text-sm mb-6 text-slate-700">
-              Möchten Sie wirklich <span className="text-red-600 underline">ALLE</span> Trainingseinheiten löschen und nur eine neue Einheit für den <span className="text-blue-600">06.07.2026</span> erstellen?
+              MÃ¶chten Sie wirklich <span className="text-red-600 underline">ALLE</span> Trainingseinheiten lÃ¶schen und nur eine neue Einheit fÃ¼r den <span className="text-blue-600">06.07.2026</span> erstellen?
               <br/><br/>
-              Dieser Vorgang kann nicht rückgängig gemacht werden.
+              Dieser Vorgang kann nicht rÃ¼ckgÃ¤ngig gemacht werden.
             </p>
             <div className="flex gap-4">
               <button 
@@ -5507,7 +5637,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 onClick={confirmReset}
                 className="flex-1 bg-orange-600 text-white border-2 border-black py-2 font-black uppercase text-xs hover:bg-orange-700 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
               >
-                Alles löschen & Reset
+                Alles lÃ¶schen & Reset
               </button>
             </div>
           </div>
@@ -5526,7 +5656,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[110] p-4 backdrop-blur-sm">
           <div className="bg-white border-4 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] w-full max-w-2xl flex flex-col max-h-[80vh] text-slate-900">
             <div className="p-4 border-b-4 border-black bg-black text-white flex justify-between items-center">
-              <h3 className="font-black uppercase tracking-widest text-sm italic">Spieler hinzufügen</h3>
+              <h3 className="font-black uppercase tracking-widest text-sm italic">Spieler hinzufÃ¼gen</h3>
               <button 
                 onClick={() => setShowAddPlayerModal(false)}
                 className="hover:text-red-500 transition-colors"
@@ -5536,7 +5666,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
             </div>
             
             <div className="p-4 border-b-2 border-black bg-slate-50 text-slate-900">
-              <p className="text-[10px] font-black uppercase mb-2 text-slate-900">Externer Spieler / Gast hinzufügen</p>
+              <p className="text-[10px] font-black uppercase mb-2 text-slate-900">Externer Spieler / Gast hinzufÃ¼gen</p>
               <div className="flex flex-col gap-2">
                 <div className="flex gap-2">
                   <input 
@@ -5570,7 +5700,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                     disabled={!manualPlayerName}
                     className="bg-black text-white px-4 py-2 font-black uppercase text-[10px] hover:bg-gray-800 disabled:opacity-50 transition-all flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
                   >
-                    <UserPlus size={14} /> Hinzufügen
+                    <UserPlus size={14} /> HinzufÃ¼gen
                   </button>
                 </div>
               </div>
@@ -5665,7 +5795,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                             <p className="font-black uppercase text-xs text-purple-900 text-center">Hier klicken oder Dateien ablegen</p>
                             <p className="text-[10px] font-bold opacity-60 uppercase mt-2 text-center bg-yellow-100 px-2 py-1 rounded text-slate-900">
                                Dokumente hier hochladen (Bibliothek).<br/>
-                               Bilder für den Plan direkt auf den Plan ziehen.
+                               Bilder fÃ¼r den Plan direkt auf den Plan ziehen.
                             </p>
                             <p className="text-[10px] font-bold opacity-40 uppercase mt-1 text-slate-600">PDF, Word, Excel, Bilder (Max 700KB)</p>
                             <input 
@@ -5763,7 +5893,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                                                     }
                                                 }}
                                                 className="p-2 bg-blue-600 text-white border-2 border-black hover:bg-black transition-colors"
-                                                title="Vorschau / Öffnen"
+                                                title="Vorschau / Ã–ffnen"
                                             >
                                                 <Maximize2 size={14} />
                                             </button>
@@ -5793,7 +5923,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                                                     }
                                                 }}
                                                 className="p-2 bg-red-600 text-white border-2 border-black hover:bg-black transition-colors"
-                                                title="Global löschen"
+                                                title="Global lÃ¶schen"
                                             >
                                                 <Trash2 size={14} />
                                             </button>
@@ -5832,12 +5962,12 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                                         const updatedSession = { ...localSession, trainingDocumentId: null };
                                         setLocalSession(updatedSession as any);
                                         saveSession(updatedSession as any);
-                                        setNotification("Verknüpfung gelöst");
+                                        setNotification("VerknÃ¼pfung gelÃ¶st");
                                         setTimeout(() => setNotification(null), 3000);
                                     }}
                                     className="text-[10px] font-black uppercase text-red-600 underline hover:no-underline"
                                 >
-                                    Verknüpfung lösen
+                                    VerknÃ¼pfung lÃ¶sen
                                 </button>
                             )}
                         </div>
@@ -5849,8 +5979,8 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                             if (!activeDocId) return (
                                 <div className="text-center opacity-40 text-slate-800">
                                     <FileText size={48} className="mx-auto mb-4" />
-                                    <p className="font-black uppercase text-sm tracking-widest italic">Kein Dokument ausgewählt</p>
-                                    <p className="text-[10px] font-bold uppercase mt-2">Wähle links ein Dokument aus der Bibliothek aus</p>
+                                    <p className="font-black uppercase text-sm tracking-widest italic">Kein Dokument ausgewÃ¤hlt</p>
+                                    <p className="text-[10px] font-bold uppercase mt-2">WÃ¤hle links ein Dokument aus der Bibliothek aus</p>
                                 </div>
                             );
 
@@ -5924,7 +6054,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                                                 }}
                                                 className="bg-blue-600 text-white p-4 font-black uppercase text-xs flex items-center justify-center gap-2 hover:bg-neutral-800 transition-all shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]"
                                             >
-                                                <Maximize2 size={18} /> Öffnen (Tab)
+                                                <Maximize2 size={18} /> Ã–ffnen (Tab)
                                             </button>
                                         </div>
                                     </div>
@@ -5944,7 +6074,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                                                     
                                                     if (file && targetId) {
                                                         if (file.size > 800 * 1024) {
-                                                            setNotification("Datei zu groß! Max. 800KB erlaubt.");
+                                                            setNotification("Datei zu groÃŸ! Max. 800KB erlaubt.");
                                                             setTimeout(() => setNotification(null), 5000);
                                                             e.target.value = '';
                                                             return;
@@ -6015,7 +6145,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 <X size={18} />
               </button>
             </div>
-            <p className="text-xs text-slate-500 mb-4">Fülle die Felder aus und die Analyse-Engine erstellt einen vollständigen Trainingsplan für {activeClub.name}.</p>
+            <p className="text-xs text-slate-500 mb-4">FÃ¼lle die Felder aus und die Analyse-Engine erstellt einen vollstÃ¤ndigen Trainingsplan fÃ¼r {activeClub.name}.</p>
             <div className="grid grid-cols-2 gap-3 mb-4">
               <div>
                 <label className="text-[10px] font-bold uppercase text-slate-600">Gegner</label>
@@ -6026,7 +6156,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                 <input value={kiInputs.ort} onChange={e => setKiInputs({...kiInputs, ort: e.target.value})} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
               </div>
               <div>
-                <label className="text-[10px] font-bold uppercase text-slate-600">Intensität (0-10)</label>
+                <label className="text-[10px] font-bold uppercase text-slate-600">IntensitÃ¤t (0-10)</label>
                 <input type="number" min={0} max={10} value={kiInputs.intensitaet} onChange={e => setKiInputs({...kiInputs, intensitaet: e.target.value})} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
               </div>
               <div>
@@ -6044,8 +6174,8 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
                   <option value="Ballbesitz">Ballbesitz</option>
                   <option value="Pressing">Pressing</option>
                   <option value="Umschaltspiel">Umschaltspiel</option>
-                  <option value="Flügelspiel">Flügelspiel</option>
-                  <option value="Defensive Stabilität">Defensive Stabilität</option>
+                  <option value="FlÃ¼gelspiel">FlÃ¼gelspiel</option>
+                  <option value="Defensive StabilitÃ¤t">Defensive StabilitÃ¤t</option>
                   <option value="Standards">Standards</option>
                   <option value="Kondition">Kondition</option>
                   <option value="Spielvorbereitung">Spielvorbereitung</option>
@@ -6075,16 +6205,16 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* VOLLBILD-VORSCHAU — Kompletter Trainingsplan als Dokument     */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* VOLLBILD-VORSCHAU â€” Kompletter Trainingsplan als Dokument     */}
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       {showDocumentPreview && localSession && (
         <div className="fixed inset-0 z-[200] bg-white overflow-y-auto print-block print:static print:z-auto print:overflow-visible" onClick={() => setShowDocumentPreview(false)}>
           <div className="max-w-4xl mx-auto p-6 print:p-0" onClick={e => e.stopPropagation()}>
             {/* Close + Print Buttons */}
             <div className="sticky top-0 z-10 bg-white border-b-2 border-black pb-3 mb-6 flex justify-between items-center print:hidden">
               <button onClick={() => setShowDocumentPreview(false)} className="flex items-center gap-1 bg-black text-white px-4 py-2 font-black text-xs uppercase rounded hover:bg-gray-800 cursor-pointer">
-                <X size={14} /> Schließen
+                <X size={14} /> SchlieÃŸen
               </button>
               <button onClick={printDocument} className="flex items-center gap-1 bg-emerald-600 text-white px-4 py-2 font-black text-xs uppercase rounded hover:bg-emerald-700 cursor-pointer">
                 <Printer size={14} /> Als PDF drucken
@@ -6103,13 +6233,13 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
             {/* METADATA GRID */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
               {[
-                { label: 'Ort', value: localSession.location || '—' },
-                { label: 'Dauer', value: localSession.duration || '—' },
-                { label: 'Belastung', value: `${localSession.loadLevel || 5}/9 ${localSession.load || '—'}` },
-                { label: 'Intensität', value: derivedIntensity },
-                { label: 'Trainer', value: localSession.trainer || '—' },
-                { label: 'Wochenschwerpunkt', value: localSession.weeklyFocus || '—' },
-              { label: 'Einheitsschwerpunkt', value: localSession.sessionFocus || '—' },
+                { label: 'Ort', value: localSession.location || 'â€”' },
+                { label: 'Dauer', value: localSession.duration || 'â€”' },
+                { label: 'Belastung', value: `${localSession.loadLevel || 5}/9 ${localSession.load || 'â€”'}` },
+                { label: 'IntensitÃ¤t', value: derivedIntensity },
+                { label: 'Trainer', value: localSession.trainer || 'â€”' },
+                { label: 'Wochenschwerpunkt', value: localSession.weeklyFocus || 'â€”' },
+              { label: 'Einheitsschwerpunkt', value: localSession.sessionFocus || 'â€”' },
               ].map((item, i) => (
                 <div key={i} className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
                   <div className="text-[8px] font-black uppercase text-slate-400 tracking-wider">{item.label}</div>
@@ -6149,18 +6279,18 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
               </div>
             </div>
 
-            {/* TRAINING SECTION: ERWÄRMUNG */}
+            {/* TRAINING SECTION: ERWÃ„RMUNG */}
             <div className="mb-6 border-2 border-[#10B981] rounded-xl overflow-hidden print-page">
               <div className="bg-[#10B981] text-white px-4 py-2 flex items-center justify-between">
-                <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">⚽ Aufwärmen / Aktivierung</h2>
-                <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.warmupDuration || '—'}</span>
+                <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">âš½ AufwÃ¤rmen / Aktivierung</h2>
+                <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.warmupDuration || 'â€”'}</span>
               </div>
               <div className="p-4">
                 <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.warmup || 'Kein Inhalt eingetragen.'}</p>
                 {(localSession.content.warmupImages || []).length > 0 && (
                   <div className="flex gap-2 mt-3 flex-wrap">
                     {(localSession.content.warmupImages || []).map((img: string, idx: number) => (
-                      <img key={idx} src={img} alt={`Aufwärmen ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
+                      <img key={idx} src={img} alt={`AufwÃ¤rmen ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
                     ))}
                   </div>
                 )}
@@ -6170,8 +6300,8 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
             {/* TRAINING SECTION: HAUPTTEIL 1 */}
             <div className="mb-6 border-2 border-[#F59E0B] rounded-xl overflow-hidden print-page">
               <div className="bg-[#F59E0B] text-white px-4 py-2 flex items-center justify-between">
-                <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">🏃 Hauptteil 1 — Technik / Taktik</h2>
-                <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.main1Duration || '—'}</span>
+                <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">ðŸƒ Hauptteil 1 â€” Technik / Taktik</h2>
+                <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.main1Duration || 'â€”'}</span>
               </div>
               <div className="p-4">
                 <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.main1 || 'Kein Inhalt eingetragen.'}</p>
@@ -6188,8 +6318,8 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
             {/* TRAINING SECTION: HAUPTTEIL 2 */}
             <div className="mb-6 border-2 border-[#EF4444] rounded-xl overflow-hidden print-page">
               <div className="bg-[#EF4444] text-white px-4 py-2 flex items-center justify-between">
-                <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">⚡ Hauptteil 2 — Intensität / Spiel</h2>
-                <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.main2Duration || '—'}</span>
+                <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">âš¡ Hauptteil 2 â€” IntensitÃ¤t / Spiel</h2>
+                <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.main2Duration || 'â€”'}</span>
               </div>
               <div className="p-4">
                 <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.main2 || 'Kein Inhalt eingetragen.'}</p>
@@ -6206,8 +6336,8 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
             {/* TRAINING SECTION: SCHLUSS */}
             <div className="mb-6 border-2 border-[#10B981] rounded-xl overflow-hidden print-page print-page-last">
               <div className="bg-[#10B981] text-white px-4 py-2 flex items-center justify-between">
-                <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">🧘 Schluss / Cool-Down</h2>
-                <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.closingDuration || '—'}</span>
+                <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">ðŸ§˜ Schluss / Cool-Down</h2>
+                <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.closingDuration || 'â€”'}</span>
               </div>
               <div className="p-4">
                 <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.closing || 'Kein Inhalt eingetragen.'}</p>
@@ -6224,7 +6354,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
             {/* WICHTIGE INFORMATIONEN */}
             {(localSession.importantInfo || localSession.remarks) && (
               <div className="mb-6 border-2 border-slate-300 rounded-xl p-4">
-                <h2 className="text-sm font-black uppercase tracking-wider border-b border-slate-300 pb-1 mb-2">📋 Wichtige Informationen</h2>
+                <h2 className="text-sm font-black uppercase tracking-wider border-b border-slate-300 pb-1 mb-2">ðŸ“‹ Wichtige Informationen</h2>
                 {localSession.importantInfo && <p className="text-sm text-slate-700 whitespace-pre-wrap mb-2">{localSession.importantInfo}</p>}
                 {localSession.remarks && <p className="text-xs text-slate-500 whitespace-pre-wrap italic">{localSession.remarks}</p>}
               </div>
@@ -6232,7 +6362,7 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
 
             {/* FOOTER */}
             <div className="text-center text-[9px] text-slate-400 border-t border-slate-200 pt-4 mt-8">
-              Erstellt mit CoCoach — {activeClub.name} — {new Date().toLocaleDateString('de-DE')}
+              Erstellt mit CoCoach â€” {activeClub.name} â€” {new Date().toLocaleDateString('de-DE')}
             </div>
           </div>
         </div>
