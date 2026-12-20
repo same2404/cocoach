@@ -4033,31 +4033,35 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
             </div>
             <div className="p-4">
               <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.warmup || 'Kein Inhalt eingetragen.'}</p>
-              {(localSession.content.warmupImages || []).length > 0 && (
-                <div className="flex gap-2 mt-3 flex-wrap">
-                  {(localSession.content.warmupImages || []).map((img: string, idx: number) => (
-                    <img key={idx} src={img} alt={`Aufwärmen ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
-                  ))}
+                            <div className="flex gap-2 mt-3 flex-wrap items-stretch">
+                {(localSession.content.warmupImages || []).map((img: string, idx: number) => (
+                  <ImageUpload
+                    key={idx}
+                    onUpload={(data) => {
+                      const imgs = [...(localSession.content.warmupImages || [])];
+                      imgs[idx] = Array.isArray(data) ? data[0] : data;
+                      updateContent('warmupImages' as any, imgs as any);
+                    }}
+                    onDelete={() => {
+                      deleteStoredImage('warmupImages', img, idx);
+                      const imgs = [...(localSession.content.warmupImages || [])];
+                      imgs.splice(idx, 1);
+                      updateContent('warmupImages' as any, imgs as any);
+                    }}
+                    currentImage={img}
+                    isEditing={true}
+                    className="w-32 h-32 flex-shrink-0"
+                  />
+                ))}
+                <div className="print:hidden">
+                  <ImageUpload
+                    onUpload={(data) => processImagesForSession(data, 'warmupImages' as any)}
+                    isEditing={true}
+                    label="+ Bild"
+                    className="w-20 h-32 flex-shrink-0"
+                  />
                 </div>
-              )}
-            </div>
-          </div>
-
-          {/* HAUPTTEIL 1 */}
-          <div className="mb-6 border-2 border-[#F59E0B] rounded-xl overflow-hidden print-page">
-            <div className="bg-[#F59E0B] text-white px-4 py-2 flex items-center justify-between print:bg-[#F59E0B]">
-              <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">🏃 Hauptteil 1 — Technik / Taktik</h2>
-              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.main1Duration || '—'}</span>
-            </div>
-            <div className="p-4">
-              <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.main1 || 'Kein Inhalt eingetragen.'}</p>
-              {(localSession.content.main1Images || []).length > 0 && (
-                <div className="flex gap-2 mt-3 flex-wrap">
-                  {(localSession.content.main1Images || []).map((img: string, idx: number) => (
-                    <img key={idx} src={img} alt={`Hauptteil 1 ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
-                  ))}
-                </div>
-              )}
+              </div>
             </div>
           </div>
 
@@ -4069,31 +4073,35 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
             </div>
             <div className="p-4">
               <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.main2 || 'Kein Inhalt eingetragen.'}</p>
-              {(localSession.content.main2Images || []).length > 0 && (
-                <div className="flex gap-2 mt-3 flex-wrap">
-                  {(localSession.content.main2Images || []).map((img: string, idx: number) => (
-                    <img key={idx} src={img} alt={`Hauptteil 2 ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
-                  ))}
+                            <div className="flex gap-2 mt-3 flex-wrap items-stretch">
+                {(localSession.content.main2Images || []).map((img: string, idx: number) => (
+                  <ImageUpload
+                    key={idx}
+                    onUpload={(data) => {
+                      const imgs = [...(localSession.content.main2Images || [])];
+                      imgs[idx] = Array.isArray(data) ? data[0] : data;
+                      updateContent('main2Images' as any, imgs as any);
+                    }}
+                    onDelete={() => {
+                      deleteStoredImage('main2Images', img, idx);
+                      const imgs = [...(localSession.content.main2Images || [])];
+                      imgs.splice(idx, 1);
+                      updateContent('main2Images' as any, imgs as any);
+                    }}
+                    currentImage={img}
+                    isEditing={true}
+                    className="w-32 h-32 flex-shrink-0"
+                  />
+                ))}
+                <div className="print:hidden">
+                  <ImageUpload
+                    onUpload={(data) => processImagesForSession(data, 'main2Images' as any)}
+                    isEditing={true}
+                    label="+ Bild"
+                    className="w-20 h-32 flex-shrink-0"
+                  />
                 </div>
-              )}
-            </div>
-          </div>
-
-          {/* SCHLUSS */}
-          <div className="mb-6 border-2 border-[#10B981] rounded-xl overflow-hidden print-page print-page-last">
-            <div className="bg-[#10B981] text-white px-4 py-2 flex items-center justify-between print:bg-[#10B981]">
-              <h2 className="text-sm font-black uppercase tracking-wider flex items-center gap-2">🧘 Schluss / Cool-Down</h2>
-              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded">{localSession.content.closingDuration || '—'}</span>
-            </div>
-            <div className="p-4">
-              <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.closing || 'Kein Inhalt eingetragen.'}</p>
-              {(localSession.content.closingImages || []).length > 0 && (
-                <div className="flex gap-2 mt-3 flex-wrap">
-                  {(localSession.content.closingImages || []).map((img: string, idx: number) => (
-                    <img key={idx} src={img} alt={`Schluss ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
-                  ))}
-                </div>
-              )}
+              </div>
             </div>
           </div>
 
@@ -6175,13 +6183,35 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
               </div>
               <div className="p-4">
                 <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.main1 || 'Kein Inhalt eingetragen.'}</p>
-                {(localSession.content.main1Images || []).length > 0 && (
-                  <div className="flex gap-2 mt-3 flex-wrap">
-                    {(localSession.content.main1Images || []).map((img: string, idx: number) => (
-                      <img key={idx} src={img} alt={`Hauptteil 1 ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
-                    ))}
-                  </div>
-                )}
+                              <div className="flex gap-2 mt-3 flex-wrap items-stretch">
+                {(localSession.content.main1Images || []).map((img: string, idx: number) => (
+                  <ImageUpload
+                    key={idx}
+                    onUpload={(data) => {
+                      const imgs = [...(localSession.content.main1Images || [])];
+                      imgs[idx] = Array.isArray(data) ? data[0] : data;
+                      updateContent('main1Images' as any, imgs as any);
+                    }}
+                    onDelete={() => {
+                      deleteStoredImage('main1Images', img, idx);
+                      const imgs = [...(localSession.content.main1Images || [])];
+                      imgs.splice(idx, 1);
+                      updateContent('main1Images' as any, imgs as any);
+                    }}
+                    currentImage={img}
+                    isEditing={true}
+                    className="w-32 h-32 flex-shrink-0"
+                  />
+                ))}
+                <div className="print:hidden">
+                  <ImageUpload
+                    onUpload={(data) => processImagesForSession(data, 'main1Images' as any)}
+                    isEditing={true}
+                    label="+ Bild"
+                    className="w-20 h-32 flex-shrink-0"
+                  />
+                </div>
+              </div>
               </div>
             </div>
 
@@ -6211,13 +6241,35 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
               </div>
               <div className="p-4">
                 <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{localSession.content.closing || 'Kein Inhalt eingetragen.'}</p>
-                {(localSession.content.closingImages || []).length > 0 && (
-                  <div className="flex gap-2 mt-3 flex-wrap">
-                    {(localSession.content.closingImages || []).map((img: string, idx: number) => (
-                      <img key={idx} src={img} alt={`Schluss ${idx + 1}`} className="h-32 rounded-lg border border-slate-200 object-cover cursor-pointer" onClick={() => setLightboxImage(img)} />
-                    ))}
-                  </div>
-                )}
+                              <div className="flex gap-2 mt-3 flex-wrap items-stretch">
+                {(localSession.content.closingImages || []).map((img: string, idx: number) => (
+                  <ImageUpload
+                    key={idx}
+                    onUpload={(data) => {
+                      const imgs = [...(localSession.content.closingImages || [])];
+                      imgs[idx] = Array.isArray(data) ? data[0] : data;
+                      updateContent('closingImages' as any, imgs as any);
+                    }}
+                    onDelete={() => {
+                      deleteStoredImage('closingImages', img, idx);
+                      const imgs = [...(localSession.content.closingImages || [])];
+                      imgs.splice(idx, 1);
+                      updateContent('closingImages' as any, imgs as any);
+                    }}
+                    currentImage={img}
+                    isEditing={true}
+                    className="w-32 h-32 flex-shrink-0"
+                  />
+                ))}
+                <div className="print:hidden">
+                  <ImageUpload
+                    onUpload={(data) => processImagesForSession(data, 'closingImages' as any)}
+                    isEditing={true}
+                    label="+ Bild"
+                    className="w-20 h-32 flex-shrink-0"
+                  />
+                </div>
+              </div>
               </div>
             </div>
 
