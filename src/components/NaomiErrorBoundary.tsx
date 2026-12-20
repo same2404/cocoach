@@ -1,5 +1,6 @@
 import React, { Component, ReactNode } from 'react';
 import { isStaleChunkError, hardReloadForStaleChunk } from '../lib/staleChunk';
+import { showDiagnostic } from '../lib/errorSignal';
 
 interface Props { children: ReactNode; }
 interface State { hasError: boolean; message: string; }
@@ -19,6 +20,7 @@ export class NaomiErrorBoundary extends Component<Props, State> {
       if (hardReloadForStaleChunk()) return;
     }
     console.warn('[Naomi] Fehler abgefangen, KEIN Auto-Reload:', error);
+    showDiagnostic('App-Fehler (React)', `${msg}\nStack:\n${error?.stack || '(kein Stack)'}`);
   }
 
   render() {

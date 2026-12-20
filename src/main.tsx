@@ -8,6 +8,7 @@ import AccessGate from './components/AccessGate';
 import { isStaleChunkError, hardReloadForStaleChunk } from './lib/staleChunk';
 import { ensurePrintHardening } from './lib/printHardening';
 import { startVersionWatch } from './lib/versionWatch';
+import { showDiagnostic, hideDiagnostic } from './lib/errorSignal';
 import { dbReadiness } from './firebase';
 
 // Druck-Regeln sofort hinterlegen: greifen bei JEDEM Druckweg
@@ -19,20 +20,8 @@ ensurePrintHardening();
 startVersionWatch();
 
 // ── Diagnose-Monitor: statt "schwarz" die echte Fehlerstelle anzeigen ──────
-function showDiagnostic(title: string, detail?: string) {
-  try {
-    document.title = '⚠️ ' + title;
-  } catch {}
-  let box = document.getElementById('fca-diag') as HTMLDivElement | null;
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'fca-diag';
-    box.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#7f1d1d;color:#fff;font:12px/1.5 monospace;padding:10px 16px;max-height:45vh;overflow:auto;white-space:pre-wrap;border-top:3px solid #f87171;';
-    document.body.appendChild(box);
-  }
-  box.textContent = `[FCA-Diag] ${new Date().toISOString()} ${title}${detail ? '\n' + detail : ''}`;
-  try { console.error('[FCA-Diag]', title, detail || ''); } catch {}
-}
+// Die Anzeige liegt jetzt in lib/errorSignal (mit Handy-Signal, Kopieren und
+// OpenCode-Weg), damit sie auch vom ErrorBoundary genutzt werden kann.
 
 window.addEventListener('error', (e) => {
   // Alte (veraltete) Build-Dateien: Nach jedem Deploy ändert Vite die
@@ -71,7 +60,6 @@ window.addEventListener('unhandledrejection', (e) => {
 let startMark = Date.now();
 let renderedFrames = 0;
 let watchdogTimer: number | null = null;
-const ORIGINAL_TITLE = typeof document !== 'undefined' ? document.title : '';
 
 const markRendered = () => {
   renderedFrames += 1;
@@ -79,11 +67,7 @@ const markRendered = () => {
   try { sessionStorage.removeItem('fca_reloaded_for_stale_chunk'); } catch {}
   // Nach erfolgreichem Start eine vorherige "Hänger"-Fehlerbox entfernen,
   // damit sie nicht irreführend stehen bleibt.
-  try {
-    const box = document.getElementById('fca-diag');
-    if (box) box.remove();
-    if (document.title.startsWith('⚠️ ')) document.title = ORIGINAL_TITLE;
-  } catch {}
+  hideDiagnostic();
 };
 
 // Echtes React-Mount-Signal: setzt die Marke, sobald React tatsächlich
