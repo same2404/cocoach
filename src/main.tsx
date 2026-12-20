@@ -146,6 +146,16 @@ const renderApp = () => {
 };
 dbReadiness.then(renderApp, renderApp);
 
+// Test-Auslöser für das Handy-Signal: NUR mit ?fcaTestError=1 aktiv,
+// damit im normalen Betrieb nichts extra passiert.
+try {
+  if (new URLSearchParams(window.location.search).get('fcaTestError') === '1') {
+    window.setTimeout(() => {
+      showDiagnostic('Testfehler (Handy-Signal)', 'Nur ein Test: So sieht die Fehler-Meldung auf dem Handy aus.');
+    }, 1500);
+  }
+} catch {}
+
 // Tab wird wieder sichtbar → Watchdog ggf. erneut starten (Fehlalarm-Schutz).
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !window.__FCA_APP_RENDERED__) {
