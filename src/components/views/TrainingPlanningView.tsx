@@ -20,6 +20,7 @@ import {
   getDocs, 
   setDoc, 
   deleteDoc,
+  addDoc,
   query, 
   where, 
   orderBy, 
@@ -841,6 +842,9 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const [manualPlayerPos, setManualPlayerPos] = useState('');
   const [manualPlayerCategory, setManualPlayerCategory] = useState<'player' | 'coach' | 'staff' | 'medical'>('player');
   const [notification, setNotification] = useState<string | null>(null);
+  const [showAuditLog, setShowAuditLog] = useState(false);
+  const [auditEntries, setAuditEntries] = useState<any[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
   const [showCleanupConfirm, setShowCleanupConfirm] = useState(false);
   const CLEANUP_FLAG = 'fca_trainingplan_cleanup_so_mi_all_v1';
   const [cleanupCompleted, setCleanupCompleted] = useState(() => {
@@ -2886,6 +2890,37 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     setTimeout(() => setNotification(null), 3000);
   };
 
+  const logTrainingAudit = async (action: string, session: any, extra?: string) => {
+    try {
+      const entry = {
+        action,
+        sessionId: session?.id || '',
+        date: session?.date ? String(session.date).slice(0, 10) : '',
+        sessionFocus: session?.sessionFocus || session?.focus || '',
+        at: new Date().toISOString(),
+        by: String((activeClub as any)?.name || (activeClub as any)?.id || 'unknown'),
+        extra: extra || '',
+      };
+      await addDoc(collection(db, 'training_session_audit'), entry);
+    } catch (e) {
+      console.warn('Audit log failed', e);
+    }
+  };
+
+  const loadAuditLog = async () => {
+    setAuditLoading(true);
+    try {
+      const q = query(collection(db, 'training_session_audit'), orderBy('at', 'desc'), limit(20));
+      const snap = await getDocs(q);
+      setAuditEntries(snap.docs.map(d => ({ _id: d.id, ...(d.data() as any) })));
+    } catch (e) {
+      console.warn('Audit load failed', e);
+      setAuditEntries([{ _id: 'err', at: new Date().toISOString(), action: 'Fehler', sessionFocus: '', date: '', extra: 'Protokoll konnte nicht geladen werden.' }]);
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
   const handleSave = async () => {
     if (localSession) {
       try {
@@ -2901,10 +2936,12 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
         loadHistory(cleanedSession.id);
 
         setNotification('Einheit erfolgreich gespeichert!');
+        void logTrainingAudit('gespeichert', cleanedSession);
         setTimeout(() => setNotification(null), 2500);
       } catch (e: any) {
         setIsEditing(false);
         setNotification(`Fehler beim Speichern: ${e?.message || e}`);
+        void logTrainingAudit('speichern_fehler', localSession, String(e?.message || e));
         console.error('handleSave Fehler:', e);
         setTimeout(() => setNotification(null), 5000);
       }
@@ -2919,8 +2956,8 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
 
   const confirmDelete = async () => {
     if (!selectedSessionId) return;
-    // Datum merken, damit die automatische „Selbstheilung“ die Einheit nicht
-    // beim nächsten Laden mit derselben ID (gen_<Datum>) wieder anlegt.
+    // Datum merken, damit die automatische Selbstheilung die Einheit nicht
+    // beim naechsten Laden mit derselben ID (gen_<Datum>) wieder anlegt.
     const target = sessions.find(s => s.id === selectedSessionId);
     if (target?.date) markDatesDeleted([String(target.date).slice(0, 10)]);
     setShowDeleteConfirm(false);
@@ -2928,9 +2965,11 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       await deleteSession(selectedSessionId);
       onSelectSession(null);
       setNotification('Einheit gelöscht und dauerhaft entfernt.');
+      void logTrainingAudit('gelöscht', target || { id: selectedSessionId });
     } catch (e: any) {
       console.error('Fehler beim Löschen der Trainingseinheit:', e);
       setNotification(`Einheit konnte nicht gelöscht werden: ${e?.message || e}`);
+      void logTrainingAudit('löschen_fehler', target || { id: selectedSessionId }, String(e?.message || e));
     }
     setTimeout(() => setNotification(null), 4000);
   };
@@ -5526,6 +5565,37 @@ const dateBase = new Date(KW_START_DATES[weekIndex % KW_START_DATES.length] || K
         <div data-fca-print-overlay className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] animate-bounce print:hidden">
           <div className="bg-black text-white border-2 border-white px-6 py-3 font-black uppercase text-xs shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)]">
             {notification}
+          </div>
+        </div>
+      )}
+
+      <button
+        data-fca-print-overlay
+        onClick={async () => { const next = !showAuditLog; setShowAuditLog(next); if (next) await loadAuditLog(); }}
+        className="fixed bottom-4 left-4 z-[100] bg-slate-900 text-white border-2 border-white px-3 py-2 text-[10px] font-black uppercase shadow-[3px_3px_0px_0px_rgba(0,0,0,0.3)] print:hidden"
+        title="Aenderungsprotokoll Trainingsplanung"
+      >
+        {showAuditLog ? 'Protokoll schliessen' : 'Aenderungsprotokoll'}
+      </button>
+
+      {showAuditLog && (
+        <div data-fca-print-overlay className="fixed bottom-16 left-4 z-[100] w-[min(92vw,420px)] max-h-[50vh] overflow-auto bg-white border-4 border-black shadow-[6px_6px_0px_0px_rgba(0,0,0,0.25)] print:hidden">
+          <div className="p-3 border-b-2 border-black bg-slate-100 flex items-center justify-between gap-2">
+            <div className="text-[11px] font-black uppercase">Aenderungsprotokoll (Training)</div>
+            <button onClick={() => loadAuditLog()} className="text-[10px] font-bold underline">{auditLoading ? 'Laedt...' : 'Aktualisieren'}</button>
+          </div>
+          <div className="p-2 space-y-2">
+            {auditEntries.length === 0 && !auditLoading && (
+              <div className="text-xs text-slate-500 p-2">Noch keine Eintraege.</div>
+            )}
+            {auditEntries.map((e: any) => (
+              <div key={e._id || e.at + e.action} className="border border-slate-200 rounded p-2 text-[11px]">
+                <div className="font-black uppercase text-slate-800">{e.action || 'Aktion'}</div>
+                <div className="text-slate-700">{e.date || 'ohne Datum'} {e.sessionFocus ? ('- ' + e.sessionFocus) : ''}</div>
+                <div className="text-slate-500">{e.at ? new Date(e.at).toLocaleString('de-DE') : ''} {e.by ? ('| ' + e.by) : ''}</div>
+                {e.extra ? <div className="text-red-700 mt-1">{String(e.extra)}</div> : null}
+              </div>
+            ))}
           </div>
         </div>
       )}
