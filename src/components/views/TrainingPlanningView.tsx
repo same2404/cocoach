@@ -2085,6 +2085,11 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   // This removes any duplicate player/coach/official entries across ALL training sessions (e.g. 14, 18, 20 etc.)
   // CRITICAL: Strictly preserves 100% of all exercises, images, durations, notes, remarks, and focuses!
   const sanitizedSessionsRef = useRef<Set<string>>(new Set());
+  // Serialisiert Bild-Schreibvorgaenge pro Einheit, damit gleichzeitige
+  // Aenderungen mehrerer Benutzer sich nicht gegenseitig ueberschreiben.
+  const imageQueueRef = useRef<Record<string, Promise<void>>>({});
+  const imagePendingRef = useRef<Record<string, number>>({});
+  const legacyImagesLoadedRef = useRef<string | null>(null);
   const seedRunRef = useRef(false);
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -2399,6 +2404,33 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
         setInitialSessionSnapshot(JSON.parse(JSON.stringify(cleanSession)));
         setUndoStack([]);
         setRedoStack([]);
+      } else if (!(imagePendingRef.current[session.id] > 0)) {
+        // Live-Sync: Bild-Arrays aus dem autoritativen Session-Doc uebernehmen,
+        // damit Aenderungen anderer berechtigter Benutzer sofort sichtbar werden.
+        // Laufende lokale Bild-Schreibvorgaenge werden nicht ueberschrieben.
+        const changedContent: any = {};
+        CONTENT_IMAGE_FIELDS.forEach(f => {
+          const incoming = (session.content as any)?.[f];
+          if (Array.isArray(incoming) &&
+              JSON.stringify(incoming) !== JSON.stringify((localSession.content as any)?.[f])) {
+            changedContent[f] = incoming;
+          }
+        });
+        const changedFields: any = {};
+        (['importantInfoImages', 'remarksImages'] as string[]).forEach(f => {
+          const incoming = (session as any)[f];
+          if (Array.isArray(incoming) &&
+              JSON.stringify(incoming) !== JSON.stringify((localSession as any)[f])) {
+            changedFields[f] = incoming;
+          }
+        });
+        if (Object.keys(changedContent).length || Object.keys(changedFields).length) {
+          setLocalSession(prev => prev ? {
+            ...prev,
+            ...changedFields,
+            content: { ...prev.content, ...changedContent }
+          } : prev);
+        }
       }
     } else {
       setLocalSession(null);
@@ -2408,10 +2440,17 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }
   }, [selectedSessionId, sessions, isEditing, players]);
 
-  // Lazy-Load: Bilder einer geöffneten Einheit aus training_session_images holen
-  // und in localSession einmischen (Original-Doc bleibt unangetastet).
+  const CONTENT_IMAGE_FIELDS = ['warmupImages', 'main1Images', 'main2Images', 'closingImages'];
+
+  // Legacy-Bilder aus 'training_session_images' NUR einmal beim Oeffnen einer
+  // Einheit nachladen und NUR fuer Felder, die im Session-Doc noch gar nicht
+  // existieren. Frueher lief dieser Effekt bei JEDEM 'sessions'-Snapshot und
+  // hat neuere Bild-Aenderungen mit aelteren Legacy-Docs ueberschrieben
+  // (Bild verschwand nach dem Hinzufuegen / tauchte nach dem Loeschen wieder auf).
   useEffect(() => {
-    if (!selectedSessionId) return;
+    if (!selectedSessionId || localSession?.id !== selectedSessionId) return;
+    if (legacyImagesLoadedRef.current === selectedSessionId) return;
+    legacyImagesLoadedRef.current = selectedSessionId;
     let cancelled = false;
     (async () => {
       try {
@@ -2431,25 +2470,22 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
         });
         setLocalSession((prev) => {
           if (!prev || prev.id !== selectedSessionId) return prev;
-          const content: TrainingSession['content'] = {
-            ...(prev.content || {}),
-            warmup: prev.content?.warmup ?? '',
-            main1: prev.content?.main1 ?? '',
-            main2: prev.content?.main2 ?? '',
-            closing: prev.content?.closing ?? ''
-          };
-          if (merged.warmupImages) content.warmupImages = merged.warmupImages;
-          if (merged.main1Images) content.main1Images = merged.main1Images;
-          if (merged.main2Images) content.main2Images = merged.main2Images;
-          if (merged.closingImages) content.closingImages = merged.closingImages;
-          return { ...prev, content };
+          const content: TrainingSession['content'] = { ...(prev.content || {}) } as TrainingSession['content'];
+          let changed = false;
+          Object.entries(merged).forEach(([f, arr]) => {
+            if (CONTENT_IMAGE_FIELDS.includes(f) && (content as any)[f] === undefined) {
+              (content as any)[f] = arr;
+              changed = true;
+            }
+          });
+          return changed ? { ...prev, content } : prev;
         });
       } catch (e) {
         console.error('Lazy image load failed', e);
       }
     })();
     return () => { cancelled = true; };
-  }, [selectedSessionId, sessions]);
+  }, [selectedSessionId, localSession?.id]);
 
   // Keyboard shortcuts for Undo (Ctrl+Z) and Redo (Ctrl+Y / Shift+Ctrl+Z)
   useEffect(() => {
@@ -2924,6 +2960,11 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   const handleSave = async () => {
     if (localSession) {
       try {
+        // Kein Voll-Speichern waehrend ein Bild-Schreibvorgang laeuft, sonst
+        // koennte der Session-Doc mit einem aelteren Bild-Stand ueberschrieben werden.
+        if (imageQueueRef.current[localSession.id]) {
+          await imageQueueRef.current[localSession.id];
+        }
         const cleanPlayers = deduplicateSessionPlayers(localSession.players || [], players);
         const cleanedSession: TrainingSession = {
           ...localSession,
@@ -3477,6 +3518,86 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     }
   };
 
+  // Autoritative Bild-Aenderungen: nur das betroffene Bild-Feld im Session-Doc
+  // schreiben (damit Text-/Kader-Aenderungen anderer Benutzer erhalten bleiben)
+  // und anschliessend die Legacy-Docs in 'training_session_images' angleichen.
+  // Pro Einheit serialisiert; bei Fehlern wird der lokale Stand auf den
+  // tatsaechlichen Datenbankstand zurueckgesetzt und eine Meldung angezeigt.
+  const commitImageChange = (
+    field: string,
+    images: string[],
+    previousImages: string[],
+    baseSession?: any
+  ): Promise<void> => {
+    const session = baseSession || localSession;
+    if (!session?.id || !Array.isArray(images)) return Promise.resolve();
+    const sessionId = session.id;
+    const isContentField = CONTENT_IMAGE_FIELDS.includes(field);
+    const patch: any = isContentField
+      ? { content: { [field]: images } }
+      : { [field]: images };
+
+    imagePendingRef.current[sessionId] = (imagePendingRef.current[sessionId] || 0) + 1;
+    const previousOp = imageQueueRef.current[sessionId] || Promise.resolve();
+    const operation = previousOp.catch(() => {}).then(async () => {
+      try {
+        await setDoc(doc(db, 'training_sessions', sessionId), patch, { merge: true });
+        if (!isContentField) return;
+        const snap = await getDocs(query(
+          collection(db, 'training_session_images'),
+          where('sessionId', '==', sessionId),
+          where('field', '==', field)
+        ));
+        const existing = snap.docs.map(d => ({
+          ref: d.ref,
+          image: String(d.data()?.image || '')
+        }));
+        const wanted = images.filter(img => typeof img === 'string' && img.length > 0);
+        const used = new Set<number>();
+        const toDelete = existing.filter(e => {
+          const pos = wanted.findIndex((w, i) => !used.has(i) && w === e.image);
+          if (pos >= 0) { used.add(pos); return false; }
+          return true;
+        });
+        const toAdd = wanted
+          .map((image, index) => ({ image, index }))
+          .filter((_, i) => !used.has(i));
+        // Erst fehlende Docs ergaenzen, dann nur entfernte loeschen.
+        for (const a of toAdd) {
+          await addDoc(collection(db, 'training_session_images'), {
+            sessionId, field, index: a.index, image: a.image
+          });
+        }
+        for (const e of toDelete) {
+          await deleteDoc(e.ref);
+        }
+      } catch (e) {
+        console.error('Bild-Aenderung fehlgeschlagen', e);
+        let restored = previousImages;
+        try {
+          const curSnap = await getDoc(doc(db, 'training_sessions', sessionId));
+          const curData: any = curSnap.data() || {};
+          const curImages = isContentField ? curData?.content?.[field] : curData?.[field];
+          if (Array.isArray(curImages)) restored = curImages;
+        } catch { /* Fallback auf vorherigen Stand */ }
+        setLocalSession(cur => {
+          if (!cur || cur.id !== sessionId) return cur;
+          if (isContentField) {
+            return { ...cur, content: { ...cur.content, [field]: restored } };
+          }
+          return { ...cur, [field]: restored };
+        });
+        setNotification('Bild konnte nicht gespeichert werden. Bitte erneut versuchen.');
+        setTimeout(() => setNotification(null), 5000);
+        throw e;
+      }
+    }).finally(() => {
+      imagePendingRef.current[sessionId] = Math.max(0, (imagePendingRef.current[sessionId] || 1) - 1);
+    });
+    imageQueueRef.current[sessionId] = operation.catch(() => {});
+    return operation;
+  };
+
   const updateField = (field: keyof TrainingSession, value: any) => {
     if (localSession) {
       pushUndoState();
@@ -3488,6 +3609,11 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
         }
       }
       setLocalSession(prev => prev ? { ...prev, ...updates } : prev);
+      if (String(field).endsWith('Images') && Array.isArray(value)) {
+        const prevImages = Array.isArray((localSession as any)[field]) ? (localSession as any)[field] : [];
+        void commitImageChange(String(field), value as string[], prevImages, { ...localSession, ...updates })
+          .catch(() => {});
+      }
     }
   };
 
@@ -3551,6 +3677,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   }, [autoTotalMinutes]);
 
   const updateContent = (field: keyof TrainingSession['content'], value: string) => {
+    if (!localSession) return;
     pushUndoState();
     setLocalSession(prev => {
       if (!prev) return null;
@@ -3559,6 +3686,13 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
         content: { ...prev.content, [field]: value }
       };
     });
+    if (String(field).endsWith('Images') && Array.isArray(value)) {
+      const prevImages = Array.isArray((localSession.content as any)[field]) ? (localSession.content as any)[field] : [];
+      void commitImageChange(String(field), value as string[], prevImages, {
+        ...localSession,
+        content: { ...localSession.content, [field]: value }
+      }).catch(() => {});
+    }
   };
 
   const updateMultipleContent = (updates: Partial<TrainingSession['content']>) => {
@@ -3572,89 +3706,30 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
     });
   };
 
-  // Neue Bilder auch in 'training_session_images' ablegen. Der Lazy-Load oben
-  // ersetzt die Bild-Arrays der Session durch diese Docs; ohne diesen Eintrag
-  // verschwindet ein neu hinzugefuegtes Bild beim naechsten Laden wieder.
-  const storeAddedImages = (field: string, images: string[], startIndex: number) => {
-    if (!localSession?.id) return;
-    const sessionId = localSession.id;
-    void (async () => {
-      try {
-        for (let i = 0; i < images.length; i++) {
-          await setDoc(doc(collection(db, 'training_session_images')), {
-            sessionId,
-            field,
-            index: startIndex + i,
-            image: images[i]
-          });
-        }
-      } catch (e) {
-        console.warn('Neue Bilder konnten nicht gespeichert werden', e);
-      }
-    })();
-  };
-
   const processImagesForSession = (images: string[] | string, targetSlot?: keyof TrainingSession['content']) => {
     if (!localSession) return;
     pushUndoState();
     const imageList = Array.isArray(images) ? images : [images];
+    const slot = String(targetSlot || 'warmupImages') as keyof TrainingSession['content'];
+    const newContent: any = { ...localSession.content };
+    const currentImages: string[] = Array.isArray(newContent[slot]) ? newContent[slot] as string[] : [];
+    newContent[slot] = [...currentImages, ...imageList];
+    const nextSession = { ...localSession, content: newContent };
+    setLocalSession(nextSession);
 
-    const imageFields = ['warmupImages', 'main1Images', 'main2Images', 'closingImages'];
-    const slot = String(targetSlot || 'warmupImages');
-    if (imageFields.includes(slot)) {
-      const currentList = Array.isArray((localSession.content as any)[slot])
-        ? (localSession.content as any)[slot] as string[]
-        : [];
-      storeAddedImages(slot, imageList, currentList.length);
-    }
-    
-    setLocalSession(prev => {
-      if (!prev) return null;
-      
-      const newContent = { ...prev.content };
-      
-      if (targetSlot) {
-        // Targeted append
-        const currentImages = Array.isArray(newContent[targetSlot]) ? (newContent[targetSlot] as string[]) : [];
-        (newContent[targetSlot] as string[]) = [...currentImages, ...imageList];
-      } else {
-        // Global drop - append to first available or warmup by default
-        const currentImages = Array.isArray(newContent.warmupImages) ? (newContent.warmupImages as string[]) : [];
-        newContent.warmupImages = [...currentImages, ...imageList];
-      }
-      
-      return {
-        ...prev,
-        content: newContent
-      };
-    });
-    
-    setNotification(imageList.length === 1 ? "Bild hinzugefügt" : `${imageList.length} Bilder hinzugefügt`);
-    setTimeout(() => setNotification(null), 2000);
+    // Erst nach erfolgreichem Schreiben als dauerhaft hinzugefuegt melden.
+    void commitImageChange(String(slot), newContent[slot], currentImages, nextSession)
+      .then(() => {
+        setNotification(imageList.length === 1 ? "Bild hinzugefügt" : `${imageList.length} Bilder hinzugefügt`);
+        setTimeout(() => setNotification(null), 2000);
+      })
+      .catch(() => { /* Fehlermeldung kommt aus commitImageChange */ });
   };
 
-  // Bilder liegen teils zusaetzlich in der Sammlung 'training_session_images'.
-  // Der Lazy-Load weiter oben mischt diese Docs wieder in die Session. Deshalb
-  // muss ein geloeschtes Bild auch dort entfernt werden, sonst kommt es zurueck.
-  const deleteStoredImage = (field: string, image: string, idx?: number) => {
-    if (!localSession?.id || !image) return;
-    const sessionId = localSession.id;
-    void (async () => {
-      try {
-        const snap = await getDocs(query(
-          collection(db, 'training_session_images'),
-          where('sessionId', '==', sessionId),
-          where('field', '==', field)
-        ));
-        const matches = snap.docs.filter(d => d.data()?.image === image);
-        const target = (idx !== undefined
-          ? matches.find(d => Number(d.data()?.index) === idx)
-          : undefined) || matches[0];
-        if (target) await deleteDoc(target.ref);
-      } catch (e) {
-        console.warn('Bild-Eintrag konnte nicht geloescht werden', e);
-      }
-    })();
+  // Das Loeschen alter 'training_session_images'-Docs erledigt/commitImageChange
+  // synchron zum Session-Doc. Diese Funktion bleibt fuer die Aufrufstellen.
+  const deleteStoredImage = (_field: string, _image: string, _idx?: number) => {
+    // intentional no-op: see commitImageChange
   };
 
   const updatePlayerStatus = (index: number, status: any) => {
