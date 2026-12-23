@@ -2474,7 +2474,12 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
           const content: TrainingSession['content'] = { ...(prev.content || {}) } as TrainingSession['content'];
           let changed = false;
           Object.entries(merged).forEach(([f, arr]) => {
-            if (CONTENT_IMAGE_FIELDS.includes(f) && (content as any)[f] === undefined) {
+            if (!CONTENT_IMAGE_FIELDS.includes(f)) return;
+            const cur = (content as any)[f];
+            const hasCur = Array.isArray(cur) && cur.length > 0;
+            // Nur als Fallback laden, wenn das Session-Doc noch keine Bilder hat.
+            // (Altes Modell: Bilder nur in training_session_images.)
+            if (!hasCur && Array.isArray(arr) && arr.length > 0) {
               (content as any)[f] = arr;
               changed = true;
             }
