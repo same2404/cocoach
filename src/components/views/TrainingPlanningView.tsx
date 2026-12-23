@@ -2085,6 +2085,7 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
   // Automatic background sanitization for all training sessions in the database
   // This removes any duplicate player/coach/official entries across ALL training sessions (e.g. 14, 18, 20 etc.)
   // CRITICAL: Strictly preserves 100% of all exercises, images, durations, notes, remarks, and focuses!
+  const CONTENT_IMAGE_FIELDS = ['warmupImages', 'main1Images', 'main2Images', 'closingImages'];
   const sanitizedSessionsRef = useRef<Set<string>>(new Set());
   // Serialisiert Bild-Schreibvorgaenge pro Einheit, damit gleichzeitige
   // Aenderungen mehrerer Benutzer sich nicht gegenseitig ueberschreiben.
@@ -2440,8 +2441,6 @@ export const TrainingPlanningView: React.FC<TrainingPlanningViewProps> = ({
       setRedoStack([]);
     }
   }, [selectedSessionId, sessions, isEditing, players]);
-
-  const CONTENT_IMAGE_FIELDS = ['warmupImages', 'main1Images', 'main2Images', 'closingImages'];
 
   // Legacy-Bilder aus 'training_session_images' NUR einmal beim Oeffnen einer
   // Einheit nachladen und NUR fuer Felder, die im Session-Doc noch gar nicht
