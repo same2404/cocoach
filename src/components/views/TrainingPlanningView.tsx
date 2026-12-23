@@ -452,18 +452,19 @@ const ImageUpload: React.FC<{
               <Maximize2 size={24} className="text-white" />
             </div>
             {isEditing && (
-              <div className="absolute top-1 right-1 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+              <div className="absolute top-1 right-1 flex flex-col gap-1 z-10">
                 {onDelete && (
                   <button 
+                    type="button"
                     onClick={(e) => { e.stopPropagation(); onDelete(); }}
-                    className="bg-red-600 text-white p-1 hover:bg-neutral-800 transition-colors"
+                    className="bg-red-600 text-white p-2 hover:bg-red-800 transition-colors shadow"
                     title="Löschen"
                   >
-                    <Trash2 size={12} />
+                    <Trash2 size={14} />
                   </button>
                 )}
-                <div className="bg-blue-600 text-white p-1 cursor-pointer hover:bg-neutral-800 transition-colors relative" title="Ersetzen">
-                    <Upload size={12} />
+                <div className="bg-blue-600 text-white p-2 cursor-pointer hover:bg-blue-800 transition-colors relative shadow" title="Ersetzen">
+                    <Upload size={14} />
                     <input 
                       type="file" 
                       accept="image/*" 
@@ -484,16 +485,16 @@ const ImageUpload: React.FC<{
           )}
         </>
       ) : isEditing ? (
-        <div className="relative border-2 border-dashed border-black/10 hover:border-black/30 transition-colors flex flex-col items-center justify-center p-2 cursor-pointer group w-full h-full min-h-[100px]">
+        <div className="relative border-2 border-dashed border-black/30 bg-slate-50 hover:border-black/60 transition-colors flex flex-col items-center justify-center p-2 cursor-pointer group w-full h-full min-h-[100px]">
           <input 
             type="file" 
             accept="image/*" 
             onChange={handleFileChange} 
             className={`absolute inset-0 opacity-0 cursor-pointer ${isDragging ? 'pointer-events-none' : ''}`}
           />
-          <Upload size={14} className="mb-1 opacity-40 group-hover:opacity-100 transition-opacity" />
-          <span className="text-[7px] font-black uppercase opacity-40 group-hover:opacity-100 transition-opacity text-center leading-tight px-1">
-            {label || "HOCHLADEN / KLICKEN & STRG+V / DRAG & DROP"}
+          <Upload size={18} className="mb-1 text-slate-700" />
+          <span className="text-[10px] font-black uppercase text-slate-800 text-center leading-tight px-1 break-words">
+            {label || "+ BILD HINZUFÜGEN"}
           </span>
         </div>
       ) : null}
